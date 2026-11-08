@@ -69,7 +69,7 @@ const E = (teil: Partial<Effekt>): Effekt => ({ ...NEUTRAL, ...teil });
 
 export const CONFIG = {
   /** Version des Spielstand-Formats. Bei jeder Änderung erhöhen + Migration schreiben. */
-  saveVersion: 6,
+  saveVersion: 7,
 
   /** Anzahl Speicherplätze */
   saveSlots: 3,
@@ -455,6 +455,73 @@ export const CONFIG = {
     mindestGehalt: 1_100_000,
     maximalGehalt: 45_000_000,
     jaehrlicherAnstieg: 0.04,
+    /** Luxussteuer: Dollar Steuer pro Dollar über der Grenze */
+    luxussteuerSatz: 1.5,
+  },
+
+  /** Verträge, Re-Signing und Free Agency (Meilenstein 5b) */
+  vertraege: {
+    maxJahre: 5,
+    /** Forderung eines Spielers = Marktwert x (1 +/- Geldgier-Einfluss) x Zufall */
+    forderung: {
+      geldgierEinfluss: 0.12,
+      streuung: 0.05,
+      /** Gewünschte Laufzeit nach Alter: bis Alter -> Jahre */
+      jahreNachAlter: [
+        [24, 4],
+        [28, 4],
+        [30, 3],
+        [32, 2],
+        [99, 1],
+      ] as readonly (readonly [number, number])[],
+      /** Spieler mit OVR unter diesem Wert fordern nur das Mindestgehalt (1 Jahr) */
+      ovrMinimum: 46,
+    },
+    resign: {
+      /** Ein Spieler mit Zufriedenheit (Moral und Loyalität gemischt) darunter will sicher den Markt testen */
+      zufriedenheitMin: 38,
+      /** Darüber verlängert er sicher, dazwischen wird gewürfelt */
+      zufriedenheitSicher: 58,
+      moralGewicht: 0.6,
+      /** Auch zufriedene Spieler wollen manchmal den Markt testen: Grundchance, plus/minus je nach Geldgier und Loyalität */
+      marktChance: 0.2,
+      marktGeldgier: 0.3,
+      marktLoyal: 0.3,
+      /** KI-Teams verlängern nicht, wenn die Gehaltsliste danach über dieser Grenze (Anteil an der Steuergrenze) läge */
+      kiSteuerAnteil: 0.99,
+      /** KI verlängert nur Spieler ab diesem Halt-Wert (OVR) oder unter den besten so vielen des Kaders */
+      kiHaltWertMin: 52,
+      kiBesteImKader: 9,
+    },
+  },
+
+  freeAgency: {
+    tage: 10,
+    /** Die Forderung sinkt pro Tag um diesen Anteil, aber höchstens bis zu diesem Mindestanteil */
+    forderungSinktProTag: 0.04,
+    forderungMinAnteil: 0.62,
+    /** Wie viel günstiger ein Spieler wird, wenn ihm Rolle, Siegchance, Markt und Loyalität gefallen (bis zu +/- Anteil) */
+    komfortEinfluss: 0.4,
+    /** Gewichte der Entscheidung: Rolle, Siegchancen, Marktgröße, Loyalität zum alten Team */
+    gewichtRolle: 1,
+    gewichtSieg: 0.8,
+    gewichtMarkt: 0.35,
+    gewichtLoyal: 0.7,
+    /** KI-Teams: so viele Spieler pro Tag anbieten, wie viele der besten freien Spieler sie prüfen */
+    kiBietetProTag: 2,
+    kiPruefeTop: 10,
+    /** KI bietet etwas über der Forderung (Zufall) */
+    kiAufschlag: { min: 1.0, max: 1.1 },
+    /** KI bleibt mit der Gehaltsliste unter diesem Anteil der Steuergrenze */
+    kiSteuerAnteil: 0.985,
+    /** KI holt einen Spieler, wenn er mindestens so viel besser ist als der schwächste ihres Kaders */
+    kiVerbesserung: 2,
+    /** Eigene Gebote des Spielers: so viele gleichzeitig */
+    maxGebote: 6,
+    /** Mitteilungen im Verlauf (neueste zuerst) */
+    meldungenMax: 60,
+    /** Nur Spieler ab diesem Halt-Wert tauchen im Verlauf auf (eigene Spieler und Gebote immer) */
+    meldungOvrMin: 62,
   },
 
   spieler: {
@@ -537,6 +604,10 @@ export const CONFIG = {
     rufTitel: 6,
     rufTrainer: 4,
     rufSiegquote: 24,
+    /** Luxussteuer: Jobsicherheit sinkt um (Mio. $ über der Grenze) x Faktor x Besitzer-Faktor, höchstens um den Maximalwert */
+    steuerMalusProMio: 0.25,
+    steuerMalusMax: 12,
+    steuerMalusFaktor: { geduldig: 0.7, ungeduldig: 1, sparsam: 1.6, siegen: 0.5 } as const,
   },
 } as const;
 

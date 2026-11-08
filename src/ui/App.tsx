@@ -17,6 +17,7 @@ import { useNav } from './nav';
 import { NewGameDialog } from './NewGameDialog';
 import { PlayerCard } from './PlayerCard';
 import { ProspektView } from './ProspektView';
+import { VertragsPanel } from './VertragsPanel';
 import { SlotScreen } from './SlotScreen';
 import { TeamPicker } from './TeamPicker';
 import { TeamView } from './TeamView';
@@ -234,7 +235,7 @@ export function App() {
 
       {dialog?.typ === 'team' && liga?.teams[dialog.teamId] && (
         <Dialog titel={teamName(liga.teams[dialog.teamId]!)} onSchliessen={schliesseDialog} gross>
-          <TeamView liga={liga} teamId={dialog.teamId} onSpieler={ansehenSpieler} />
+          <TeamView liga={liga} teamId={dialog.teamId} onSpieler={ansehenSpieler} saison={spiel?.saison ?? 1} />
         </Dialog>
       )}
 
@@ -268,7 +269,11 @@ export function App() {
 
       {dialog?.typ === 'spieler' && liga?.spieler[dialog.spielerId] && !(spiel && istKandidat(spiel, dialog.spielerId)) && (
         <Dialog titel="Spielerkarte" onSchliessen={schliesseDialog} gross>
-          <PlayerCard spieler={liga.spieler[dialog.spielerId]!} liga={liga} />
+          <PlayerCard
+            spieler={liga.spieler[dialog.spielerId]!}
+            liga={liga}
+            aktion={spiel && <VertragsPanel spiel={spiel} spielerId={dialog.spielerId} onAendern={aendereSpiel} onSchliessen={schliesseDialog} />}
+          />
         </Dialog>
       )}
     </>

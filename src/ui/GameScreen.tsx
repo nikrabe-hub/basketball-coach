@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { CONFIG } from '../engine/config';
-import { gehaltSumme, staerkeRang, teamStaerke } from '../engine/league';
+import { staerkeRang, teamStaerke } from '../engine/league';
 import { verletzungText } from '../engine/injuries';
 import { offseasonStatus } from '../engine/offseason';
+import { capStatus } from '../engine/vertraege';
 import { RUNDEN_NAMEN } from '../engine/postseason';
 import { formatDatum, spieleVonTeam } from '../engine/schedule';
 import {
@@ -24,6 +25,7 @@ import { ErgebnisseView } from './ErgebnisseView';
 import { fmtGeld } from './format';
 import { AwardsView } from './AwardsView';
 import { KaderTabelle } from './KaderTabelle';
+import { BueroTab } from './BueroTab';
 import { DraftView } from './DraftView';
 import { OffseasonKarte } from './OffseasonKarte';
 import { PlayoffsView } from './PlayoffsView';
@@ -130,13 +132,7 @@ export function GameScreen({ slot, spiel, tab, onTab, onAendern, onZuDenSlots, o
           />
         )}
         {tab === 'liga' && <LigaTab spiel={spiel} onAendern={onAendern} onTeam={onTeam} onSpieler={onSpieler} onBox={onBox} onSerie={onSerie} />}
-        {tab === 'buero' && (
-          <Platzhalter
-            titel="Büro"
-            inhalt="Trades, Free Agency, Draft & Scouting und dein Coach-Profil."
-            meilenstein="5–6"
-          />
-        )}
+        {tab === 'buero' && <BueroTab spiel={spiel} onSpieler={onSpieler} />}
         {tab === 'menue' && (
           <MenueTab slot={slot} spiel={spiel} onAendern={onAendern} onZuDenSlots={onZuDenSlots} />
         )}
@@ -397,10 +393,9 @@ function TeamTab({
   onAnsicht: (a: TeamAnsicht) => void;
 }) {
   const { liga } = spiel;
-  const gehalt = gehaltSumme(liga, eigenesTeam.id);
-  const { salaryCap, luxussteuerGrenze } = CONFIG.finanzen;
+  const cap = capStatus(spiel, eigenesTeam.id);
   const status =
-    gehalt > luxussteuerGrenze ? 'über der Luxussteuer-Grenze' : gehalt > salaryCap ? 'über der Gehaltsobergrenze' : 'unter der Gehaltsobergrenze';
+    cap.ueberSteuer > 0 ? 'über der Luxussteuer-Grenze' : cap.platz < 0 ? 'über der Gehaltsobergrenze' : 'unter der Gehaltsobergrenze';
   const verletzte = eigenesTeam.kader.map((id) => liga.spieler[id]!).filter((s) => s.verletzung);
 
   return (
@@ -425,12 +420,12 @@ function TeamTab({
           <section className="karte">
             <h2>Gehaltsstatus</h2>
             <div className="fakten">
-              <span>Gehälter</span>
-              <span>{fmtGeld(gehalt)}</span>
+              <span>Gehaltsliste</span>
+              <span>{fmtGeld(cap.liste)}</span>
               <span>Cap</span>
-              <span>{fmtGeld(salaryCap)}</span>
+              <span>{fmtGeld(cap.cap)}</span>
               <span>Luxussteuer ab</span>
-              <span>{fmtGeld(luxussteuerGrenze)}</span>
+              <span>{fmtGeld(cap.steuerGrenze)}</span>
               <span>Status</span>
               <span>{status}</span>
               <span>Kader</span>
@@ -456,7 +451,7 @@ function TeamTab({
           )}
           <h2 className="zwischentitel">Kader</h2>
           <p className="hinweis">
-            Spalten antippen zum Sortieren, Spieler antippen für die Spielerkarte. Verträge folgen in einem späteren Meilenstein.
+            Spalten antippen zum Sortieren, Spieler antippen für die Spielerkarte (dort kannst du auch entlassen). Verträge und Free Agents findest du im Büro.
           </p>
           <KaderTabelle liga={liga} teamId={eigenesTeam.id} onSpieler={onSpieler} />
         </>
@@ -685,20 +680,6 @@ function Spielplan({
           );
         })}
       </div>
-    </>
-  );
-}
-
-// ---------- Büro (Platzhalter) ----------
-
-function Platzhalter({ titel, inhalt, meilenstein }: { titel: string; inhalt: string; meilenstein: string }) {
-  return (
-    <>
-      <h1>{titel}</h1>
-      <section className="karte">
-        <p>{inhalt}</p>
-        <p className="hinweis">Kommt in Meilenstein {meilenstein}.</p>
-      </section>
     </>
   );
 }

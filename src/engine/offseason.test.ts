@@ -12,10 +12,13 @@ import {
   draftAutoPick,
   draftKomplett,
   draftWaehle,
+  beendeFreeAgency,
+  beendeResigning,
   entlasseSpieler,
   freieSpieler,
   kannNeueSaisonStarten,
   offseasonStatus,
+  resigneSpieler,
   setzeDraftFort,
   starteDraft,
   starteLotterie,
@@ -29,6 +32,7 @@ import { spieleSaisonBisEnde } from './test-helfer';
 import { ansichtVon, naechsteStufeKosten, scoute, spanne, stufeVon } from './scouting';
 import { sichereSaisonZiele } from './karriere';
 import { CONFIG } from './config';
+import { finanzWerte } from './vertraege';
 import { neuesSpiel, type Spieler, type SpielDaten } from './types';
 
 function neu(seed = 7, laenge = 29, team = 5): SpielDaten {
@@ -267,7 +271,7 @@ describe('Offseason-Ablauf', () => {
       if (offseasonStatus(sp) === 'draft') draftAutoPick(sp);
     }
     if (offseasonStatus(sp) === 'draft') draftKomplett(sp);
-    expect(offseasonStatus(sp)).toBe('kader');
+    expect(offseasonStatus(sp)).toBe('resigning');
 
     // 60 Picks, jeder Kandidat höchstens einmal, Rookie-Verträge nach Skala, neuling
     const ergebnis = sp.liga.drafts[0]!;
@@ -277,11 +281,17 @@ describe('Offseason-Ablauf', () => {
       const s = sp.liga.spieler[spielerId]!;
       expect(s.draft).toEqual({ saison: 1, runde: nr <= 30 ? 1 : 2, pick: nr });
       expect(s.neuling).toBe(true);
-      expect(s.vertrag).toEqual(rookieVertrag(nr));
+      expect(s.vertrag).toEqual(rookieVertrag(nr, finanzWerte(2).faktor));
       if (s.teamId !== null) expect(s.teamId).toBe(teamId);
     }
     expect(rookieVertrag(1).gehalt).toBeGreaterThan(rookieVertrag(30).gehalt);
     expect(rookieVertrag(31).gehalt).toBe(CONFIG.finanzen.mindestGehalt);
+    // Re-Signing und Free Agency laufen durch, dann beginnt die Kaderphase
+    for (const z of sp.liga.offseason!.resign) if (z.status === 'offen') resigneSpieler(sp, z.spielerId);
+    beendeResigning(sp);
+    expect(offseasonStatus(sp)).toBe('freeagency');
+    beendeFreeAgency(sp);
+    expect(offseasonStatus(sp)).toBe('kader');
     // Undrafted sind Free Agents, die Klasse ist leer, Picks für Jahr 5 sind da
     expect(sp.liga.draftKlasse).toHaveLength(0);
     expect(klasse.filter((id) => sp.liga.spieler[id]!.teamId === null && !ergebnis.picks.some((p) => p[2] === id)).length).toBeGreaterThan(0);

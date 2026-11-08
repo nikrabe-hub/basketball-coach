@@ -5,6 +5,7 @@ import { begrenze, erzeugeSpielerMitWerten } from './player';
 import { Rng, mischeSeed } from './rng';
 import { ansichtVon, potGewicht } from './scouting';
 import { sortiereTabelle } from './stats';
+import { finanzWerte } from './vertraege';
 import { POSITIONEN, type DraftPick, type Liga, type Lotterie, type Position, type Spieler, type SpielDaten } from './types';
 
 const DR = CONFIG.offseason.draft;
@@ -109,11 +110,11 @@ export function fuehreLotterieAus(spiel: SpielDaten): Lotterie {
 // ---------- Draften ----------
 
 /** Rookie-Vertrag nach Pick-Nummer. */
-export function rookieVertrag(nr: number): { gehalt: number; jahre: number } {
+export function rookieVertrag(nr: number, faktor = 1): { gehalt: number; jahre: number } {
   const R = DR.rookie;
-  if (nr > DR.picksProRunde) return { gehalt: CONFIG.finanzen.mindestGehalt, jahre: R.jahreRunde2 };
+  if (nr > DR.picksProRunde) return { gehalt: Math.round((CONFIG.finanzen.mindestGehalt * faktor) / 10_000) * 10_000, jahre: R.jahreRunde2 };
   const anteil = (nr - 1) / (DR.picksProRunde - 1);
-  const gehalt = R.pick1 * Math.pow(R.pick30 / R.pick1, anteil);
+  const gehalt = R.pick1 * Math.pow(R.pick30 / R.pick1, anteil) * faktor;
   return { gehalt: Math.round(gehalt / 10_000) * 10_000, jahre: R.jahreRunde1 };
 }
 
@@ -132,7 +133,7 @@ export function aktuellerPick(liga: Liga, saison: number): DraftPick | null {
 function unterschreibePick(liga: Liga, pick: DraftPick, s: Spieler): void {
   const nr = pick.nr as number;
   s.teamId = pick.besitzer;
-  s.vertrag = rookieVertrag(nr);
+  s.vertrag = rookieVertrag(nr, finanzWerte(pick.saison + 1).faktor);
   s.draft = { saison: pick.saison, runde: pick.runde, pick: nr };
   s.neuling = true;
   s.moral = CONFIG.moral.start;

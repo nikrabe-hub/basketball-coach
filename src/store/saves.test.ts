@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CONFIG } from '../engine/config';
+import { sichereDraftDaten } from '../engine/draft';
 import { generiereLiga } from '../engine/league';
 import { hauptrundeVorbei, simuliereZiel } from '../engine/season';
 import { neuesSpiel, type Liga } from '../engine/types';
@@ -170,13 +171,33 @@ describe('SaveStore', () => {
     await db.saves.put({ slot: 3, version: 5, erstelltAm: 1, geaendertAm: 2, daten: m5 } as unknown as SaveRecord);
 
     const geladen = await store.laden(3);
-    expect(geladen?.version).toBe(6);
+    expect(geladen?.version).toBe(CONFIG.saveVersion);
     const d = geladen!.daten;
     expect(d.scouting).toEqual({ punkte: CONFIG.offseason.scouting.punkteProSaison, stufen: {} });
     expect(d.liga.picks).toHaveLength(4 * 60);
     expect(d.liga.draftKlasse).toHaveLength(CONFIG.offseason.draft.kandidaten);
     expect(d.liga.drafts).toEqual([]);
     expect(d.liga.tag).toBe(sp.liga.tag);
+    expect(d.liga.teams.every((t) => Array.isArray(t.restgehalt) && t.restgehalt.length === 0)).toBe(true);
+  });
+
+  it('hebt einen Spielstand aus Meilenstein 5a (Format 6) auf Format 7: Restgehälter und Re-Signing/Free Agency in der Offseason', async () => {
+    const sp = structuredClone(spiel('Sechs'));
+    sichereDraftDaten(sp);
+    simuliereZiel(sp, 'woche');
+    const m6 = structuredClone(sp) as unknown as Record<string, unknown>;
+    const l = m6.liga as Record<string, unknown>;
+    for (const t of l.teams as unknown as Record<string, unknown>[]) delete t.restgehalt;
+    l.offseason = { phase: 'kader', ruhestand: [], entwicklung: [], lotterie: null, draftZeiger: 60, vertraege: [] };
+    await db.saves.put({ slot: 2, version: 6, erstelltAm: 1, geaendertAm: 2, daten: m6 } as unknown as SaveRecord);
+
+    const geladen = await store.laden(2);
+    expect(geladen?.version).toBe(CONFIG.saveVersion);
+    const d = geladen!.daten;
+    expect(d.liga.teams.every((t) => t.restgehalt.length === 0)).toBe(true);
+    expect(d.liga.offseason?.phase).toBe('kader');
+    expect(d.liga.offseason?.resign).toEqual([]);
+    expect(d.liga.offseason?.fa).toBeNull();
   });
 });
 

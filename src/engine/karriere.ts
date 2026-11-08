@@ -1,6 +1,7 @@
 import { erwarteteSiegquote } from './awards';
 import { CONFIG } from './config';
 import { staerkeRang } from './league';
+import { finanzWerte, gehaltsliste, luxussteuer } from './vertraege';
 import { neueNachricht } from './zustand';
 import type { BesitzerTyp, Liga, Postseason, SaisonRueckblick, SaisonZiel, Serie, SpielDaten } from './types';
 
@@ -31,7 +32,7 @@ export function erreichteRunde(post: Postseason, teamId: number): number {
   return r;
 }
 
-export function erzeugeSaisonZiele(liga: Liga, teamId: number, besitzer: BesitzerTyp): SaisonZiel[] {
+export function erzeugeSaisonZiele(liga: Liga, teamId: number, besitzer: BesitzerTyp, saison = 1): SaisonZiel[] {
   const rang = staerkeRang(liga, teamId);
   const K = CONFIG.karriere;
   const quote = erwarteteSiegquote(rang) + K.erwartungNachBesitzer[besitzer];
@@ -46,6 +47,11 @@ export function erzeugeSaisonZiele(liga: Liga, teamId: number, besitzer: Besitze
   else if (rang <= 22) runde = 0;
   else runde = null;
   if (runde !== null) ziele.push({ typ: 'runde', text: RUNDEN_ZIEL_TEXT[runde] as string, wert: runde, erfuellt: null });
+  // Wer zum Saisonstart über der Luxussteuer-Grenze liegt, soll sie bis zum Saisonende unterschreiten.
+  const grenze = finanzWerte(saison).steuerGrenze;
+  if (gehaltsliste(liga, teamId) > grenze) {
+    ziele.push({ typ: 'steuer', text: 'Unter die Luxussteuer-Grenze kommen', wert: grenze, erfuellt: null });
+  }
   return ziele;
 }
 
@@ -54,7 +60,7 @@ export function sichereSaisonZiele(spiel: SpielDaten): void {
   if (spiel.karriere.ziele.length > 0) return;
   const team = spiel.liga.teams[spiel.userTeamId];
   if (!team) return;
-  spiel.karriere.ziele = erzeugeSaisonZiele(spiel.liga, spiel.userTeamId, team.besitzer);
+  spiel.karriere.ziele = erzeugeSaisonZiele(spiel.liga, spiel.userTeamId, team.besitzer, spiel.saison);
 }
 
 const klemme = (x: number) => Math.max(0, Math.min(100, x));
@@ -93,10 +99,17 @@ export function bewerteSaison(spiel: SpielDaten): void {
   const spiele = b.siege + b.niederlagen;
   const quote = spiele === 0 ? 0.5 : b.siege / spiele;
 
+  const liste = gehaltsliste(liga, spiel.userTeamId);
+  const steuer = luxussteuer(liste, spiel.saison);
   let sicherheit = spiel.karriere.jobsicherheit;
   for (const z of spiel.karriere.ziele) {
-    z.erfuellt = z.typ === 'siege' ? b.siege >= z.wert : runde >= z.wert;
+    z.erfuellt = z.typ === 'siege' ? b.siege >= z.wert : z.typ === 'steuer' ? liste <= z.wert : runde >= z.wert;
     sicherheit += z.erfuellt ? K.zielErfuellt[team.besitzer] : K.zielVerfehlt[team.besitzer];
+  }
+  if (steuer > 0) {
+    // Der Besitzer zahlt die Luxussteuer nicht gern: Abzug nach Höhe der Steuer und Besitzer-Typ.
+    const ueber = (liste - finanzWerte(spiel.saison).steuerGrenze) / 1_000_000;
+    sicherheit -= Math.min(K.steuerMalusMax, ueber * K.steuerMalusProMio * K.steuerMalusFaktor[team.besitzer]);
   }
   const gewonneneRunden = Math.max(0, runde >= 5 ? 4 : runde - 1);
   sicherheit += gewonneneRunden * K.rundeBonus + (runde === 5 ? K.titelBonus : 0) + (quote - 0.5) * K.siegquoteFaktor;
@@ -122,12 +135,17 @@ export function bewerteSaison(spiel: SpielDaten): void {
     jobsicherheit: spiel.karriere.jobsicherheit,
     ruf: spiel.karriere.ruf,
     awards: structuredClone(post.awards),
+    gehaltsliste: liste,
+    steuer,
   };
   spiel.historie.push(rueckblick);
 
   const meister = liga.teams[meisterId];
   const meisterText = meister ? `${meister.stadt} ${meister.name}` : '?';
   const erfuellt = spiel.karriere.ziele.filter((z) => z.erfuellt).length;
+  if (steuer > 0) {
+    neueNachricht(spiel, 'info', `Luxussteuer: Deine Gehaltsliste lag bei ${(liste / 1e6).toFixed(1).replace('.', ',')} Mio. $. Fällige Steuer: ${(steuer / 1e6).toFixed(1).replace('.', ',')} Mio. $. Der Besitzer ist verärgert.`, false);
+  }
   neueNachricht(
     spiel,
     'playoffs',

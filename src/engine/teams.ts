@@ -79,6 +79,7 @@ export function erzeugeTeams(rng: Rng): Team[] {
       halle: `${stadt} ${rng.pick(HALLEN_ENDUNGEN)}`,
       besitzer: rng.pick(BESITZER),
       kader: [],
+      restgehalt: [],
     };
   });
 }

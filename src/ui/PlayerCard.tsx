@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ATTRIBUT_GRUPPEN, ATTRIBUT_INFO, PERSOENLICHKEIT_INFO } from '../engine/player';
 import { proSpiel, quote } from '../engine/stats';
 import { teamName } from '../engine/teams';
@@ -9,10 +10,12 @@ import { TeamLogo } from './TeamLogo';
 interface Props {
   spieler: Spieler;
   liga: Liga;
+  /** Aktionen (Vertrag, Entlassen ...), direkt unter dem Kopf der Karte */
+  aktion?: ReactNode;
 }
 
 /** Spielerkarte: Profil, Wertungen, Vertrag, alle Attribute und Persönlichkeit. */
-export function PlayerCard({ spieler: s, liga }: Props) {
+export function PlayerCard({ spieler: s, liga, aktion }: Props) {
   const team: Team | undefined = s.teamId !== null ? liga.teams[s.teamId] : undefined;
 
   return (
@@ -44,6 +47,8 @@ export function PlayerCard({ spieler: s, liga }: Props) {
         </div>
       )}
 
+      {aktion}
+
       <div className="sk-block">
         <h3>Zustand</h3>
         <div className="fakten">
@@ -60,9 +65,15 @@ export function PlayerCard({ spieler: s, liga }: Props) {
 
       <div className="sk-block">
         <h3>Vertrag</h3>
-        <p>
-          {fmtGeld(s.vertrag.gehalt)} pro Jahr · noch {s.vertrag.jahre} {s.vertrag.jahre === 1 ? 'Jahr' : 'Jahre'}
-        </p>
+        {s.teamId === null ? (
+          <p>Ohne Vertrag (Free Agent). Letztes Gehalt: {fmtGeld(s.vertrag.gehalt)}.</p>
+        ) : s.vertrag.jahre <= 0 ? (
+          <p>{fmtGeld(s.vertrag.gehalt)} pro Jahr · Vertrag ausgelaufen</p>
+        ) : (
+          <p>
+            {fmtGeld(s.vertrag.gehalt)} pro Jahr · noch {s.vertrag.jahre} {s.vertrag.jahre === 1 ? 'Jahr' : 'Jahre'}
+          </p>
+        )}
       </div>
 
       {s.draft && (
@@ -103,7 +114,7 @@ export function PlayerCard({ spieler: s, liga }: Props) {
             <span>{wertWort(s.persoenlichkeit[p.key])}</span>
           </div>
         ))}
-        <p className="hinweis">Trade und Vertragsverlängerung kommen in späteren Meilensteinen.</p>
+        <p className="hinweis">Trades kommen in Meilenstein 6.</p>
       </div>
     </div>
   );

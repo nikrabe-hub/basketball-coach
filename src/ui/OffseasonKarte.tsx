@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { aktuellerPick } from '../engine/draft';
-import { gehaltSumme, kaderVon } from '../engine/league';
+import { kaderVon } from '../engine/league';
 import {
   entlasseSpieler,
   kannNeueSaisonStarten,
@@ -14,12 +14,13 @@ import { CONFIG } from '../engine/config';
 import type { EntwicklungsZeile, Offseason, SpielDaten, Spieler, Team } from '../engine/types';
 import { fuehreAus } from './aktion';
 import { fmtGeld, plusKlasse, wertKlasse } from './format';
+import { CapZeile, FreeAgencyPhase, ResigningPhase } from './OffseasonPhasen';
 
 interface Props {
   spiel: SpielDaten;
   onAendern: (neu: SpielDaten) => Promise<void>;
   onSpieler: (id: number) => void;
-  onTab: (t: 'liga' | 'team') => void;
+  onTab: (t: 'liga' | 'team' | 'buero') => void;
 }
 
 const name = (s: Spieler) => `${s.vorname} ${s.nachname}`;
@@ -39,20 +40,23 @@ export function OffseasonKarte({ spiel, onAendern, onSpieler, onTab }: Props) {
     setBeschaeftigt(false);
   };
 
-  const schritte = ['Entwicklung', 'Lotterie', 'Draft', 'Kader', `Saison ${spiel.saison + 1}`];
-  const aktiv = { start: 0, bericht: 1, lotterie: 2, draft: 2, kader: 3 }[status];
+  const schritte = ['Entwicklung', 'Lotterie', 'Draft', 'Re-Signing', 'Free Agency', 'Kader', `Saison ${spiel.saison + 1}`];
+  const aktiv = { start: 0, bericht: 1, lotterie: 2, draft: 2, resigning: 3, freeagency: 4, kader: 5 }[status];
 
   return (
     <>
       <section className="karte">
         <h2>Offseason</h2>
-        <ol className="schritte">
+        <ol className="schritte" aria-label="Fortschritt der Offseason">
           {schritte.map((t, i) => (
-            <li key={t} className={i < aktiv ? 'fertig' : i === aktiv ? 'aktiv' : ''}>
-              {t}
+            <li key={t} className={i < aktiv ? 'fertig' : i === aktiv ? 'aktiv' : ''} title={t}>
+              {i < aktiv ? '✓' : i + 1}
             </li>
           ))}
         </ol>
+        <p className="schritt-name">
+          Schritt {aktiv + 1} von {schritte.length}: {schritte[aktiv]}
+        </p>
 
         {status === 'start' && (
           <>
@@ -98,13 +102,21 @@ export function OffseasonKarte({ spiel, onAendern, onSpieler, onTab }: Props) {
           </>
         )}
 
+        {status === 'resigning' && o && (
+          <ResigningPhase spiel={spiel} o={o} beschaeftigt={beschaeftigt} aktion={aktion} onSpieler={onSpieler} onTab={onTab} />
+        )}
+
+        {status === 'freeagency' && o && (
+          <FreeAgencyPhase spiel={spiel} o={o} beschaeftigt={beschaeftigt} aktion={aktion} onSpieler={onSpieler} onTab={onTab} />
+        )}
+
         {status === 'kader' && o && (
           <KaderPhase spiel={spiel} o={o} beschaeftigt={beschaeftigt} aktion={aktion} onSpieler={onSpieler} onTab={onTab} />
         )}
         {fehler && <p className="fehler">{fehler}</p>}
       </section>
 
-      {(status === 'bericht' || status === 'lotterie' || status === 'draft' || status === 'kader') && o && (
+      {(status === 'bericht' || status === 'lotterie' || status === 'draft' || status === 'resigning' || status === 'freeagency' || status === 'kader') && o && (
         <Bericht spiel={spiel} o={o} onSpieler={onSpieler} />
       )}
     </>
@@ -160,7 +172,7 @@ function KaderPhase({
   beschaeftigt: boolean;
   aktion: (f: (k: SpielDaten) => void) => Promise<void>;
   onSpieler: (id: number) => void;
-  onTab: (t: 'liga' | 'team') => void;
+  onTab: (t: 'liga' | 'team' | 'buero') => void;
 }) {
   const { liga } = spiel;
   const [sicher, setSicher] = useState<number | null>(null);
@@ -171,16 +183,12 @@ function KaderPhase({
   return (
     <>
       <p>
-        Der Draft ist vorbei. Dein Kader hat <strong>{kader.length}</strong> Spieler (erlaubt: {CONFIG.offseason.kader.min}–{CONFIG.offseason.kader.max}).
-        {gedraftet.length > 0 && <> Neu: {gedraftet.map(name).join(', ')}.</>}{' '}
-        Gehaltssumme: {fmtGeld(gehaltSumme(liga, spiel.userTeamId))}.
+        Die Free Agency ist vorbei. Dein Kader hat <strong>{kader.length}</strong> Spieler (erlaubt: {CONFIG.offseason.kader.min}–{CONFIG.offseason.kader.max}).
+        {gedraftet.length > 0 && <> Neu gedraftet: {gedraftet.map(name).join(', ')}.</>}
       </p>
-      {o.vertraege.length > 0 && (
-        <p className="hinweis">
-          Vorläufig wurden {o.vertraege.length} auslaufende Verträge zum Marktwert verlängert. Echte Vertragsverhandlungen und Free Agency kommen
-          in Meilenstein 5b.
-        </p>
-      )}
+      <CapZeile spiel={spiel} />
+      {o.vertraege.length > 0 && <p className="hinweis">Verlängert: {o.vertraege.map((v) => name(liga.spieler[v.spielerId] as Spieler)).join(', ')}.</p>}
+      <p className="hinweis">Free Agents kannst du jetzt weiter über das Büro verpflichten (Mindestgehalt oder mit Cap-Platz).</p>
       {zuViele > 0 && <p className="fehler">Bitte entlasse {zuViele} Spieler, bevor die Saison beginnt.</p>}
       <div className="kaderliste">
         {kader.map((s) => (
@@ -212,7 +220,7 @@ function KaderPhase({
           </div>
         ))}
       </div>
-      <p className="hinweis">Entlassene Spieler werden Free Agents. Das Restgehalt zählt erst ab Meilenstein 5b gegen die Gehaltsobergrenze.</p>
+      <p className="hinweis">Entlassene Spieler werden Free Agents. Ihr Restgehalt zählt weiter gegen die Gehaltsobergrenze.</p>
       <button className="knopf abstand" disabled={beschaeftigt || !pruefung.ok} onClick={() => void aktion(starteNeueSaison)}>
         Saison {spiel.saison + 1} starten
       </button>

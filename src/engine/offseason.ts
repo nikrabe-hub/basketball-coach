@@ -11,7 +11,9 @@ import {
   waehleKandidat,
 } from './draft';
 import { sichereSaisonZiele } from './karriere';
-import { gehaltFuerOvr, kaderVon, sortiereKader } from './league';
+import { beendeFreeAgency, beendeResigning, lasseZiehen, resigneSpieler, simuliereFaRest, starteResigning, verpflichteBestenFreien } from './freeagency';
+import { kaderVon, sortiereKader } from './league';
+import { freieSpieler, haltWert } from './pool';
 import { Rng, mischeSeed } from './rng';
 import { erzeugeSpielplan } from './schedule';
 import { leererStand } from './stats';
@@ -21,10 +23,11 @@ import {
   type OffseasonPhase,
   type Spieler,
   type SpielDaten,
-  type VertragsZeile,
 } from './types';
-import { begrenze } from './player';
+import { darfEntlassen, entlasseMitRestgehalt } from './vertraege';
 import { neueNachricht } from './zustand';
+
+export { freieSpieler, haltWert };
 
 const O = CONFIG.offseason;
 const name = (s: Spieler) => `${s.vorname} ${s.nachname}`;
@@ -42,17 +45,6 @@ function offseasonOder(spiel: SpielDaten): NonNullable<Liga['offseason']> {
   const o = spiel.liga.offseason;
   if (!o) throw new Error('Die Offseason hat noch nicht begonnen.');
   return o;
-}
-
-/** Spieler ohne Team, die nicht aufgehört haben und nicht zur Draft-Klasse gehören. */
-export function freieSpieler(liga: Liga): Spieler[] {
-  const klasse = new Set(liga.draftKlasse);
-  return liga.spieler.filter((s) => s.teamId === null && s.ruhestand === undefined && !klasse.has(s.id));
-}
-
-/** Wert eines Spielers zum Auswählen oder Entlassen (junge Spieler zählen mit Potenzial). */
-export function haltWert(s: Spieler): number {
-  return s.ovr + (s.alter <= 23 ? (s.pot - s.ovr) * 0.5 : 0);
 }
 
 // ---------- 1. Karriereende und Entwicklung ----------
@@ -144,6 +136,8 @@ export function starteOffseason(spiel: SpielDaten): void {
     lotterie: null,
     draftZeiger: 0,
     vertraege: [],
+    resign: [],
+    fa: null,
   };
   // Aufgehört haben auch Spieler des eigenen Teams: kurze Meldung.
   const meine = [...meineRuhestand].map((id) => liga.spieler[id] as Spieler);
@@ -196,77 +190,27 @@ export function draftKomplett(spiel: SpielDaten): void {
   pruefeDraftEnde(spiel);
 }
 
-// ---------- 3. Kader ----------
+// ---------- 3. Re-Signing, Free Agency, Kader ----------
 
-/** Vorläufige Regel (bis Meilenstein 5b): auslaufende Verträge werden zum Marktwert um 1–3 Jahre verlängert. */
-function verlaengereAuslaufende(spiel: SpielDaten, rng: Rng): VertragsZeile[] {
-  const { liga } = spiel;
-  const { mindestGehalt, maximalGehalt } = CONFIG.finanzen;
-  const eigene: VertragsZeile[] = [];
-  for (const t of liga.teams) {
-    for (const s of kaderVon(liga, t.id)) {
-      if (s.draft?.saison === spiel.saison) continue; // frisch gedraftet
-      s.vertrag.jahre -= 1;
-      if (s.vertrag.jahre > 0) continue;
-      const alt = s.vertrag.gehalt;
-      const markt = gehaltFuerOvr(s.ovr) * rng.range(0.92, 1.08);
-      const gehalt = begrenze(Math.round(markt / 10_000) * 10_000, mindestGehalt, maximalGehalt);
-      const jahre = s.alter >= 33 ? 1 : rng.int(1, 3);
-      s.vertrag = { gehalt, jahre };
-      if (t.id === spiel.userTeamId) eigene.push({ spielerId: s.id, gehaltAlt: alt, gehaltNeu: gehalt, jahre });
-    }
-  }
-  return eigene;
-}
-
-/** Entlässt einen Spieler: er wird Free Agent. (Restgehalt zählt erst ab Meilenstein 5b gegen die Obergrenze.) */
+/**
+ * Entlässt einen Spieler: er wird Free Agent, sein Restgehalt zählt weiter gegen die Obergrenze.
+ * Für dein Team gelten die Kadergrenzen (in der Saison mindestens 13 Spieler).
+ */
 export function entlasseSpieler(spiel: SpielDaten, spielerId: number): void {
   const { liga } = spiel;
   const s = liga.spieler[spielerId];
   if (!s || s.teamId === null) throw new Error('Dieser Spieler hat kein Team.');
-  const team = liga.teams[s.teamId];
-  if (!team) return;
-  team.kader = team.kader.filter((id) => id !== s.id);
-  s.teamId = null;
-  s.moral = CONFIG.moral.start;
-}
-
-/** Verpflichtet den besten freien Spieler zum Mindestgehalt (1 Jahr). Gibt false zurück, wenn niemand frei ist. */
-function verpflichteBestenFreien(spiel: SpielDaten, teamId: number): Spieler | null {
-  const { liga } = spiel;
-  const beste = freieSpieler(liga).sort((a, b) => haltWert(b) - haltWert(a) || a.id - b.id)[0];
-  if (!beste) return null;
-  const team = liga.teams[teamId];
-  if (!team) return null;
-  beste.teamId = teamId;
-  beste.vertrag = { gehalt: CONFIG.finanzen.mindestGehalt, jahre: 1 };
-  team.kader.push(beste.id);
-  sortiereKader(liga, teamId);
-  return beste;
-}
-
-function verwalteKaderderKI(spiel: SpielDaten): void {
-  const { liga } = spiel;
-  for (const t of liga.teams) {
-    if (t.id === spiel.userTeamId) continue;
-    while (t.kader.length > O.kader.max) {
-      const schwaechster = kaderVon(liga, t.id).sort((a, b) => haltWert(a) - haltWert(b) || b.id - a.id)[0] as Spieler;
-      entlasseSpieler(spiel, schwaechster.id);
-    }
-    while (t.kader.length < O.kader.min) {
-      if (!verpflichteBestenFreien(spiel, t.id)) break;
-    }
+  if (s.teamId === spiel.userTeamId) {
+    const p = darfEntlassen(spiel, s.teamId);
+    if (!p.ok) throw new Error(p.grund);
   }
+  entlasseMitRestgehalt(liga, spielerId, CONFIG.moral.start);
 }
 
 function beendeDraftPhase(spiel: SpielDaten): void {
   const o = offseasonOder(spiel);
-  const rng = new Rng(mischeSeed(spiel.liga.seed, spiel.saison, 0x7a9e));
-  o.vertraege = verlaengereAuslaufende(spiel, rng);
-  verwalteKaderderKI(spiel);
-  o.phase = 'kader';
-  const meine = o.vertraege.length;
-  if (meine > 0) neueNachricht(spiel, 'info', `${meine} auslaufende Verträge wurden vorläufig zum Marktwert verlängert.`, false);
+  starteResigning(spiel);
+  o.phase = 'resigning';
 }
 
 /** Prüft, ob die neue Saison beginnen darf (Kader des Spielers höchstens 15). */
@@ -303,6 +247,7 @@ export function starteNeueSaison(spiel: SpielDaten): void {
     s.moral = Math.round(s.moral * 0.5 + CONFIG.moral.start * 0.5);
   }
 
+  for (const sp of liga.spieler) delete sp.rechte;
   const neueSaison = spiel.saison + 1;
   const rng = new Rng(mischeSeed(liga.seed, neueSaison, 0x5ced));
   liga.spielplan = erzeugeSpielplan(rng, liga.teams, liga.saisonLaenge);
@@ -335,11 +280,17 @@ export function wechsleSaisonAutomatisch(spiel: SpielDaten): void {
   starteLotterie(spiel);
   starteDraft(spiel);
   if (offseasonStatus(spiel) === 'draft') draftKomplett(spiel);
-  const n = (spiel.liga.teams[spiel.userTeamId] as { kader: number[] }).kader.length;
-  for (let i = n; i > O.kader.max; i--) {
+  const o = offseasonOder(spiel);
+  // Dein Team verlängert alle, die wollen. Dann läuft die Free Agency ohne eigene Gebote.
+  for (const z of o.resign) if (z.status === 'offen') resigneSpieler(spiel, z.spielerId);
+  beendeResigning(spiel);
+  beendeFreeAgency(spiel);
+  const user = spiel.liga.teams[spiel.userTeamId] as { kader: number[] };
+  while (user.kader.length > O.kader.max) {
     const schwaechster = kaderVon(spiel.liga, spiel.userTeamId).sort((a, b) => haltWert(a) - haltWert(b))[0] as Spieler;
-    entlasseSpieler(spiel, schwaechster.id);
+    entlasseMitRestgehalt(spiel.liga, schwaechster.id, CONFIG.moral.start);
   }
   starteNeueSaison(spiel);
 }
 
+export { beendeFreeAgency, beendeResigning, lasseZiehen, resigneSpieler, simuliereFaRest };

@@ -78,6 +78,8 @@ export interface Spieler {
   neuling: boolean;
   /** Gesamtwertung vor einem Jahr (ab Meilenstein 5, für "Most Improved"); fehlt in der ersten Saison */
   ovrVorjahr?: number;
+  /** Team, das ihn über dem Cap halten durfte (Bird-Rechte, vereinfacht); gilt bis zum Ende der Free Agency */
+  rechte?: number;
   /** Saison, nach der der Spieler seine Karriere beendet hat (ab Meilenstein 5); danach gehört er keinem Team mehr */
   ruhestand?: number;
   /** Draft-Jahr und Pick (ab Meilenstein 5); fehlt bei Spielern der Start-Liga und bei Undrafted */
@@ -139,6 +141,15 @@ export interface Team {
   besitzer: BesitzerTyp;
   /** Spieler-IDs, nach OVR absteigend sortiert */
   kader: number[];
+  /** Gehälter entlassener Spieler, die weiter gegen die Obergrenze zählen (ab Meilenstein 5b) */
+  restgehalt: Restgehalt[];
+}
+
+/** Restgehalt eines entlassenen Spielers: zählt noch `jahre` Saisons (das laufende eingerechnet). */
+export interface Restgehalt {
+  spielerId: number;
+  betrag: number;
+  jahre: number;
 }
 
 /** Ein angesetztes Spiel. Der Spieltag ergibt sich aus der Position in Liga.spielplan. */
@@ -320,7 +331,39 @@ export interface VertragsZeile {
   jahre: number;
 }
 
-export type OffseasonPhase = 'bericht' | 'lotterie' | 'draft' | 'kader';
+export type OffseasonPhase = 'bericht' | 'lotterie' | 'draft' | 'resigning' | 'freeagency' | 'kader';
+
+/** Ein auslaufender Spieler deines Teams: was er fordert und was daraus wurde. */
+export interface ResignZeile {
+  spielerId: number;
+  gehalt: number;
+  jahre: number;
+  /** offen = du entscheidest; verlaengert; gegangen = du hast ihn ziehen lassen; markt = er will den Markt testen */
+  status: 'offen' | 'verlaengert' | 'gegangen' | 'markt';
+}
+
+/** Dein Gebot in der Free Agency. */
+export interface Gebot {
+  spielerId: number;
+  gehalt: number;
+  jahre: number;
+}
+
+export interface FaMeldung {
+  tag: number;
+  text: string;
+  /** Betrifft dein Team */
+  eigene: boolean;
+}
+
+export interface FreeAgency {
+  /** Vergangene Tage (0 = noch nichts passiert) */
+  tag: number;
+  tage: number;
+  gebote: Gebot[];
+  /** Neueste zuerst */
+  meldungen: FaMeldung[];
+}
 
 export interface Lotterie {
   /** Die 14 Teams ohne Playoffs, schlechtestes zuerst */
@@ -340,8 +383,12 @@ export interface Offseason {
   lotterie: Lotterie | null;
   /** Nächster Pick (Index 0–59 in der Pick-Reihenfolge); 60 = Draft beendet */
   draftZeiger: number;
-  /** Verlängerte Verträge des eigenen Teams (vorläufige Regel bis Meilenstein 5b) */
+  /** Verlängerte Verträge des eigenen Teams (Anzeige im Kader-Schritt) */
   vertraege: VertragsZeile[];
+  /** Auslaufende Spieler deines Teams (Phase Re-Signing) */
+  resign: ResignZeile[];
+  /** Free Agency (ab der Phase Free Agency) */
+  fa: FreeAgency | null;
 }
 
 /** Scouting-Punkte der laufenden Saison und was der Spieler damit aufgedeckt hat. */
@@ -445,7 +492,7 @@ export interface Postseason {
  * 0 = Play-In erreichen, 1 = Playoffs, 2 = zweite Runde, 3 = Conference Finals, 4 = Finals, 5 = Titel.
  */
 export interface SaisonZiel {
-  typ: 'siege' | 'runde';
+  typ: 'siege' | 'runde' | 'steuer';
   text: string;
   wert: number;
   /** null = noch offen */
@@ -475,6 +522,9 @@ export interface SaisonRueckblick {
   jobsicherheit: number;
   ruf: number;
   awards: Awards;
+  /** Gehaltsliste deines Teams am Saisonende und die fällige Luxussteuer (ab Meilenstein 5b) */
+  gehaltsliste?: number;
+  steuer?: number;
 }
 
 // ---------- Coaching (ab Meilenstein 4) ----------

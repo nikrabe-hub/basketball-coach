@@ -119,6 +119,20 @@ export const MIGRATIONEN: Record<number, Migration> = {
     sichereDraftDaten(daten);
     return { ...record, version: 6, daten };
   },
+
+  /**
+   * Format 6 -> 7 (Meilenstein 5b): Restgehälter pro Team, Re-Signing und Free Agency in der Offseason.
+   * Ein Spielstand mitten in der Offseason (Kader-Phase aus 5a) bleibt in dieser Phase.
+   */
+  6: (record) => {
+    const daten = structuredClone(record.daten) as SpielDaten;
+    for (const t of daten.liga.teams) t.restgehalt = t.restgehalt ?? [];
+    if (daten.liga.offseason) {
+      daten.liga.offseason.resign = daten.liga.offseason.resign ?? [];
+      daten.liga.offseason.fa = daten.liga.offseason.fa ?? null;
+    }
+    return { ...record, version: 7, daten };
+  },
 };
 
 /** Hebt einen Spielstand Schritt für Schritt auf die aktuelle Version. */

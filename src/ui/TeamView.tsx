@@ -1,5 +1,5 @@
-import { erwartung, gehaltSumme, staerkeRang, teamStaerke } from '../engine/league';
-import { CONFIG } from '../engine/config';
+import { erwartung, staerkeRang, teamStaerke } from '../engine/league';
+import { finanzWerte, gehaltsliste } from '../engine/vertraege';
 import { teamName } from '../engine/teams';
 import { CONFERENCES, DIVISIONEN } from '../engine/teams';
 import type { Liga } from '../engine/types';
@@ -18,14 +18,16 @@ interface Props {
   liga: Liga;
   teamId: number;
   onSpieler: (spielerId: number) => void;
+  /** Für die Obergrenze der laufenden Saison (Standard: Saison 1) */
+  saison?: number;
 }
 
 /** Steckbrief und Kader eines beliebigen Teams (Inhalt für den Team-Dialog). */
-export function TeamView({ liga, teamId, onSpieler }: Props) {
+export function TeamView({ liga, teamId, onSpieler, saison = 1 }: Props) {
   const team = liga.teams[teamId];
   if (!team) return null;
   const rang = staerkeRang(liga, teamId);
-  const gehalt = gehaltSumme(liga, teamId);
+  const gehalt = gehaltsliste(liga, teamId);
 
   return (
     <div>
@@ -57,7 +59,7 @@ export function TeamView({ liga, teamId, onSpieler }: Props) {
         <span>{BESITZER_TEXT[team.besitzer]}</span>
         <span>Gehälter</span>
         <span>
-          {fmtGeld(gehalt)} (Cap {fmtGeld(CONFIG.finanzen.salaryCap)})
+          {fmtGeld(gehalt)} (Cap {fmtGeld(finanzWerte(saison).cap)})
         </span>
         <span>Erwartung</span>
         <span>{erwartung(rang)}</span>

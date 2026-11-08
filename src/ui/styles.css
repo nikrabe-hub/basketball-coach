@@ -609,3 +609,34 @@ button.slot {
 .verlauf th:first-child, .verlauf td:first-child, .verlauf th:nth-child(2), .verlauf td:nth-child(2) { text-align: left; }
 .sk-block + .knopf.abstand, .knopf.abstand + .sk-block { margin-bottom: 10px; }
 .spielerkarte > .knopf.abstand { margin-bottom: 12px; }
+
+/* ---------- Meilenstein 5b: Verträge, Re-Signing, Free Agency, Büro ---------- */
+
+.schritte { gap: 4px; }
+.schritte li { padding: 6px 0; font-size: 0.78rem; font-weight: 700; }
+.schritt-name { margin: -2px 0 10px; color: var(--text-leise); font-size: 0.85rem; }
+
+.resignliste { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.resignzeile { background: var(--bg); border: 1px solid var(--rand); border-radius: 10px; padding: 8px 10px; }
+.resign-kopf { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
+.resign-kopf .textknopf { text-align: left; }
+.resign-aktion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.88rem; }
+.resign-aktion span { flex: 1 1 100%; }
+.resign-aktion .knopf { flex: 1; }
+.resignzeile p { margin: 6px 0 0; }
+
+h3.klein-titel.zwischen { margin-top: 14px; }
+.fa-meldungen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; }
+.fa-meldungen li { padding: 6px 8px; border-radius: 8px; background: var(--bg); }
+.fa-meldungen li.eigene { box-shadow: inset 3px 0 0 var(--akzent); background: var(--bg-karte-hell); }
+
+.vertrag-panel { margin-bottom: 12px; }
+.gebot-felder { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.gebot-felder label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--text-leise); }
+.gebot-felder input { font: inherit; font-size: 1.05rem; padding: 10px 12px; min-height: 44px; border-radius: 10px; border: 1px solid var(--rand); background: var(--bg); color: var(--text); }
+.jahre-wahl { display: flex; gap: 6px; }
+.jahre-wahl .wahl { flex: 1; min-height: 40px; padding: 0 4px; }
+
+.buero-liste { margin-top: 8px; }
+.restgehalt-zeile { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rand); font-size: 0.88rem; }
+.restgehalt-zeile:last-child { border-bottom: 0; }
