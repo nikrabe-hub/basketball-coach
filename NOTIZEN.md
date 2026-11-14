@@ -9,8 +9,9 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 - **Meilenstein 3 (Spiel-Engine): fertig und auf dem Handy abgenommen.**
 - **Meilenstein 4a (Coaching): fertig und auf dem Handy abgenommen** (läuft flüssig bis zum Saisonende).
 - **Meilenstein 4b (Play-In, Playoffs, Awards, Ziele): fertig und auf dem Handy abgenommen.**
-- **Meilenstein 5a (Entwicklung, Karriereende, Lotterie, Draft mit Scouting, Saisonwechsel): Code fertig, in der Cloud getestet** (129 Unit-Tests, Browser-Test, 20-Saisons-Simulation). Wartet auf den Handy-Test (Checkliste unten). Spielstand-Format jetzt 6.
-- Nächster Schritt: Meilenstein 5b (Verträge, Re-Signing, Free Agency, Gehaltsobergrenze/Luxussteuer). Vorher kurzer Plan und OK abwarten. Bis dahin werden auslaufende Verträge vorläufig automatisch verlängert.
+- **Meilenstein 5a (Entwicklung, Karriereende, Lotterie, Draft mit Scouting, Saisonwechsel): fertig und auf dem Handy abgenommen.**
+- **Meilenstein 5b (Verträge, Re-Signing, Free Agency, Gehaltsobergrenze/Luxussteuer): fertig und auf dem Handy abgenommen.** Spielstand-Format 7.
+- Nächster Schritt: Meilenstein 6 (Trades, KI-Bewertung, Besitzer-Ziele/Jobsicherheit/Entlassung, Jobangebote, Coach-Fähigkeiten). Vorher kurzer Plan und OK abwarten.
 - Offene Frage: Das GitHub-Repo ist noch öffentlich, obwohl privat gewünscht war (GitHub -> Settings -> Danger Zone -> Change visibility).
 
 ## Entscheidungen
@@ -76,10 +77,44 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 - **Lotterie (NBA-ähnlich):** Die 14 Teams ohne Playoffs losen die Picks 1–4 aus (Chancen nach Bilanz), der Rest folgt nach Bilanz. Die Playoff-Teams folgen nach Erfolg.
 - **Draft:** 100 Kandidaten pro Jahr (OVR höchstens 64, Alter 19–23, POT mit steiler Kurve: wenige Stars), 2 Runden x 30 Picks. Rookie-Gehalt nach Pick (10,5 Mio. bei Pick 1 bis 2,3 Mio. bei Pick 30, 3 Jahre; 2. Runde Mindestgehalt, 2 Jahre). KI-Teams wählen nach Wert (OVR/POT, je nach Alter) plus Bedarf plus Zufall. Eigene Picks wählst du von Hand oder mit "Auto-Pick" / "Rest automatisch". Picks sind 4 Jahre im Voraus angelegt (Handel kommt in M6).
 - **Scouting:** Kandidaten zeigen nur Spannen (OVR, POT, jedes Attribut). Der wahre Wert liegt immer darin. 100 Scouting-Punkte pro Saison; Stufe 1/2/3 kostet 15/30/50 Punkte (pro Spieler) und macht die Spannen enger (Faktor 0,6/0,3/0,1). Persönlichkeit bleibt bis zur Verpflichtung verborgen.
-- **Verträge sind in 5a vorläufig:** Nach dem Draft zählen die Vertragsjahre herunter (Draftees dieses Jahres ausgenommen). Auslaufende Verträge werden automatisch zum Marktwert um 1–3 Jahre verlängert. KI-Teams entlassen auf 15 und füllen auf 13 aus dem Free-Agent-Pool zum Mindestgehalt. Du musst selbst auf höchstens 15 Spieler kommen (Entlassen-Knopf, zweimal tippen). Unter 13 füllt das Spiel automatisch auf (mit Nachricht). In 5b ersetzt echte Vertragsverhandlung/Free Agency diese Automatik.
+- **Verträge waren in 5a vorläufig (seit 5b ersetzt):** Nach dem Draft zählen die Vertragsjahre herunter (Draftees dieses Jahres ausgenommen). Auslaufende Verträge werden automatisch zum Marktwert um 1–3 Jahre verlängert. KI-Teams entlassen auf 15 und füllen auf 13 aus dem Free-Agent-Pool zum Mindestgehalt. Du musst selbst auf höchstens 15 Spieler kommen (Entlassen-Knopf, zweimal tippen). Unter 13 füllt das Spiel automatisch auf (mit Nachricht). In 5b ersetzt echte Vertragsverhandlung/Free Agency diese Automatik.
 - **Neue Saison:** Neuer Spielplan, Tabelle zurück, Rotation wieder auf Automatik (mit Nachricht, falls sie vorher eigen war), Scouting zurück auf 100 Punkte, neue Draft-Klasse, neue Ziele. Saisonwerte werden in `spieler.verlauf` archiviert (Karriere-Tabelle auf der Spielerkarte).
 - **Spielstand-Format 6** (Migration 5 -> 6 legt Picks, Draft-Klasse, Scouting an).
 - Neues Skript: `npm run seasons [-- Saisons Länge Seed]` simuliert mehrere Saisons am Stück und prüft Kader, Wertebereiche und Dynastien.
+
+## Meilenstein 5b: Verträge, Re-Signing, Free Agency, Cap (Entscheidungen)
+
+- **Geld (alles in `CONFIG.finanzen`, Funktion `finanzWerte(saison)`):** Cap 140 Mio., Luxussteuer-Grenze 170 Mio., Mindestgehalt 1,1 Mio., Höchstgehalt 45 Mio. in Saison 1; alles steigt um 4 % pro Saison (auf 10 000 $ gerundet). Weicher Cap: Über dem Cap sind nur Mindestverträge erlaubt, eigene Spieler (Re-Signing, `rechte`) dürfen aber gehalten werden.
+- **Gehaltsliste** = alle Verträge mit mehr als 0 Restjahren plus Restgehälter entlassener Spieler (`team.restgehalt`). Verträge mit `jahre` = 0 zählen nicht mehr.
+- **Luxussteuer:** 1,5 Dollar pro Dollar über der Grenze. Die Steuer wird nur berechnet; der Besitzer reagiert: Saisonziel "Unter die Luxussteuer-Grenze kommen" (wenn die Gehaltsliste zu Saisonbeginn darüber liegt), Nachricht am Saisonende und Abzug bei der Jobsicherheit (max. 12 Punkte, je nach Besitzer-Typ: geduldig 0,7 / ungeduldig 1 / sparsam 1,6 / siegen 0,5). Die KI überschreitet die Grenze nie (Absicht), nur der Nutzer kann.
+- **Entlassen:** Das Restgehalt bleibt für die restlichen Vertragsjahre auf der Gehaltsliste (Büro -> Finanzen). In der Saison muss der Kader über 13 bleiben: erst verpflichten, dann entlassen. In der Offseason darf man bis auf 5 runter.
+- **Re-Signing (Schritt 4 von 7):** Festes Angebot pro Spieler (keine Verhandlung): Forderung = Marktwert x (1 +/- Geldgier x 0,12) x Zufall +/-5 %, Laufzeit nach Alter. Spieler unter OVR 46 verlangen das Minimum für 1 Jahr. Manche Spieler wollen den Markt testen (Chance 0,2 + Geldgier x 0,3 - Loyalität x 0,3). Sonst entscheidet Zufriedenheit (Moral x 0,6 + Loyalität x 0,4: ab 58 bleibt er, unter 38 geht er). Wer nicht verlängert wird, wird Free Agent, der Nutzer behält die `rechte` (darf über dem Cap bieten). KI-Teams entscheiden sofort (halten wertvolle, willige Spieler unter der Steuergrenze).
+- **Free Agency (Schritt 5 von 7, 10 Tage):** Du gibst Gebote ab (Gehalt + Jahre, Spielerkarte oder Büro -> Free Agents). Jeden Tag: Die Forderungen sinken um 4 % (bis 62 %), KI-Teams bieten für bis zu 2 Spieler aus den Top 10 des Pools (nur mit Cap-Platz, sonst Minimum), jeder Spieler nimmt das beste Angebot (Gehalt im Verhältnis zu seinem "Preis für dich"). Dein Preis = Forderung x Komfort-Faktor (Rolle, Siegchancen, Markt, Loyalität nur beim Team mit den Rechten) x Laufzeit-Abweichung. Deine Gebote bleiben stehen und werden täglich neu geprüft. "Tag simulieren", "Rest simulieren", Verlauf mit allen Unterschriften.
+- **Nach der Free Agency:** Kader-Phase (Schritt 6) wie in 5a, dann Saison starten (Schritt 7). Während der Saison und in der Kader-Phase kannst du Free Agents sofort verpflichten ("Jetzt verpflichten").
+- **Bewusst weggelassen:** Spieler-/Team-Optionen (kein Nutzen ohne Verhandlung), Gegenangebote beim Re-Signing. Trades und Coach-Bewertung kommen in M6.
+- **Rookie-Verträge** werden mit dem Finanzfaktor der Saison skaliert.
+- **Spielstand-Format 7** (Migration 6 -> 7: `restgehalt` je Team, `offseason.resign`, `offseason.fa`).
+- `npm run seasons` gibt jetzt je Saison Finanzzeilen aus und prüft Gehaltsgrenzen und Gehaltsliste <= 1,5 x Cap.
+
+## Geprüft (Meilenstein 5b, Cloud)
+
+- 147 Unit-Tests grün (u. a. Cap-Regeln, Restgehalt, Forderungen, Re-Signing, Gebote, Free-Agency-Tage, Luxussteuer, Migration 6 -> 7).
+- `npm run seasons` (20 Saisons, ca. 20 s): keine Fehler. Ø-Gehaltsliste folgt dem Cap (+4 % pro Jahr), keine Team-Saison über der Steuergrenze (KI), Free-Agent-Pool ca. 150, Stars wechseln selten (71 von 1612 Star-Saisons), Titel breit verteilt.
+- Browser-Test (Handy-Format): Re-Signing -> Free Agency (Büro -> Free Agents, Gebot mit Cap-Fehlermeldung, Tage simulieren) -> Kader-Phase -> Saison 2 -> Entlassen in der Saison -> Restgehalt im Büro. Keine Konsolenfehler; "Offseason starten" und "Saison 2 starten" je ca. 0,1–0,2 s.
+- Beobachtungen: Mindestgehaltsliste einzelner Teams liegt manchmal nur bei 65–80 Mio. (keine Mindest-Gehaltsregel). Pick 1 wird in späteren Saisons etwas besser. Alle Sterne (OVR >= 60) tauchen jedes Jahr im Pool auf und sind in den ersten Tagen weg.
+
+## Checkliste Handy-Test (Meilenstein 5b, erledigt)
+
+1. Neue APK über die alte installieren. Ein alter Spielstand (Format 6, auch mitten in der Offseason) muss sich laden lassen.
+2. Spiel bis zum Saisonende simulieren, Offseason starten, Lotterie, Draft wie bisher.
+3. Nach dem Draft: **Re-Signing (Schritt 4).** Siehst du deine auslaufenden Spieler mit Forderung und Jahren? "Verlängern" und "Ziehen lassen" ausprobieren. Manche wollen den Markt testen. Ändert sich die Gehaltsliste (Cap-Zeile)?
+4. **Free Agency (Schritt 5):** Büro -> Free Agents (oder "Free Agents ansehen"). Einen Spieler antippen: Normale Forderung und "Preis für dich", Gehalt/Jahre einstellen, "Gebot abgeben". Ohne Cap-Platz muss eine verständliche Fehlermeldung kommen. "Tag simulieren": Verlauf mit Unterschriften, dein Gebot wird geprüft. "Rest simulieren".
+5. Gebot ändern und zurückziehen. Ein Spieler, bei dem du die Rechte hast (Stern), darf auch über dem Cap geboten werden.
+6. Kader-Phase: höchstens 15 Spieler (Entlassen mit Restgehalt, zweimal tippen). Büro -> Finanzen zeigt Restgehälter, auslaufende Verträge, Cap, Steuergrenze.
+7. Saison starten (Sekunden notieren). Während der Saison einen Free Agent "Jetzt verpflichten". Entlassen geht nur, wenn danach mehr als 13 Spieler bleiben.
+8. Luxussteuer: Wenn du absichtlich über 170 Mio. gehst, solltest du ein Saisonziel und am Saisonende eine Nachricht bekommen.
+9. App schließen und neu öffnen mitten in der Free Agency: Zustand bleibt erhalten.
+10. Mehrere Saisons durchspielen: Wirken Gehälter, Forderungen und Free Agency plausibel? Zu leicht oder zu schwer, gute Spieler zu halten?
 
 ## Geprüft (Meilenstein 5a, Cloud)
 
@@ -87,7 +122,7 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 - `npm run seasons` (20 Saisons à 29 Spiele, ca. 22 s): Liga bleibt stabil, Top-10-OVR steigt in den ersten ca. 10 Saisons um etwa +6 und bleibt dann auf einem Plateau (weil die Ersatzbank am Anfang schwach ist). Punkte/Wurfquoten bleiben stabil. Kader immer 13–15, kein Team über 30 % der Titel.
 - Browser-Test (Playwright, Handy-Format): kompletter Ablauf Offseason starten -> Lotterie -> Draft (Scouten, eigener Pick von Hand, Rest automatisch) -> Entlassen -> Saison 2 -> Neuladen. Keine Konsolenfehler.
 
-## Checkliste Handy-Test (Meilenstein 5a)
+## Checkliste Handy-Test (Meilenstein 5a, erledigt)
 
 1. Neue APK über die alte installieren. Ein alter Spielstand (auch am Saisonende) muss sich laden lassen.
 2. Spiel bis zum Saisonende simulieren. Start-Tab zeigt "Saison beendet" und darunter "Offseason starten".
@@ -124,7 +159,7 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 
 ## Noch NICHT geprüft
 
-- M5a auf dem echten Handy (Checkliste oben), v. a. Dauer von "Offseason starten" und "Saison 2 starten".
+- Mehrere Saisons am Stück auf dem Handy (Balance der Gehälter/Free Agency über Zeit).
 
 - Verhalten auf dem echten Handy: Geschwindigkeit der Simulation, Web Worker in der APK, Wischen der breiten Tabellen, Zurück-Taste während der Simulation.
 - Spielstände aus Meilenstein 2 auf dem Handy: werden beim Laden auf Format 3 gehoben (nur per Unit-Test geprüft).
@@ -173,7 +208,7 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 - Play-In-/Playoff-Spiele haben (noch) keine eigene Statistik-Tabelle; Spielerstatistik im Liga-Tab gilt nur für die Hauptrunde.
 - Passung der Angriffs-Taktiken zum Kader ist schwach (siehe M4a Entscheidungen); bei Bedarf stärker machen.
 - Editor für Team- und Spielernamen (Brief: "optional später").
-- **5b (Plan):** Verträge, Re-Signing-Verhandlung, Free Agency in Tagen, Gehaltsobergrenze/Luxussteuer/Min-/Max-Gehalt, Rookie-Skala als Regel, Optionen, Dead Cap bei Entlassung (heute ohne Folgen), 20-Saisons-Lauf.
+- Keine Mindest-Gehaltsliste (einzelne KI-Teams ca. 65–80 Mio.). Optionen und Gegenangebote bewusst weggelassen (siehe 5b).
 - Ligaentwicklung: Top-10-OVR steigt in den ersten ca. 10 Saisons um ca. +6 und bleibt dann stabil (siehe 5a). Free-Agent-Pool ca. 150 Spieler.
 - Dateigröße: nach 20 Saisons ca. 2500 Spieler im Spielstand (beendete Karrieren bleiben gespeichert). Leistung bei 20+ Saisons gehört zu Meilenstein 7.
 - Draft-Ansicht und Offseason-Texte sind Platzhalter-Design; Feinschliff in M7.
