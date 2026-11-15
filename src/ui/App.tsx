@@ -48,6 +48,7 @@ export function App() {
   const [aktiverSlot, setAktiverSlot] = useState<number | null>(null);
   const [spiel, setSpiel] = useState<SpielDaten | null>(null);
   const [entwurf, setEntwurf] = useState<Entwurf | null>(null);
+  const [tradeWunsch, setTradeWunsch] = useState<number | null>(null);
 
   const ladeSlots = useCallback(async () => {
     try {
@@ -182,6 +183,8 @@ export function App() {
         onSpieler={ansehenSpieler}
         onBox={(tag, index) => gehe({ dialog: { typ: 'box', tag, index } })}
         onSerie={(serieId) => gehe({ dialog: { typ: 'serie', serieId } })}
+        tradeWunsch={tradeWunsch}
+        onTradeWunschErledigt={() => setTradeWunsch(null)}
       />
     );
   } else if (nav.screen === 'teamwahl' && entwurf) {
@@ -272,7 +275,16 @@ export function App() {
           <PlayerCard
             spieler={liga.spieler[dialog.spielerId]!}
             liga={liga}
-            aktion={spiel && <VertragsPanel spiel={spiel} spielerId={dialog.spielerId} onAendern={aendereSpiel} onSchliessen={schliesseDialog} />}
+            aktion={spiel && <VertragsPanel
+                spiel={spiel}
+                spielerId={dialog.spielerId}
+                onAendern={aendereSpiel}
+                onSchliessen={schliesseDialog}
+                onTrade={(id) => {
+                  setTradeWunsch(id);
+                  gehe({ tab: 'buero', dialog: null });
+                }}
+              />}
           />
         </Dialog>
       )}

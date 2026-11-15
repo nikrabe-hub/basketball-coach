@@ -69,7 +69,7 @@ const E = (teil: Partial<Effekt>): Effekt => ({ ...NEUTRAL, ...teil });
 
 export const CONFIG = {
   /** Version des Spielstand-Formats. Bei jeder Änderung erhöhen + Migration schreiben. */
-  saveVersion: 7,
+  saveVersion: 8,
 
   /** Anzahl Speicherplätze */
   saveSlots: 3,
@@ -569,6 +569,62 @@ export const CONFIG = {
     bonusProPunkt: 0.04,
     bonusAb: 80,
     malusUnter: 50,
+  },
+
+  /** Trades (Meilenstein 6a) */
+  trades: {
+    /** Gehaltsregel: Wer nach dem Trade über dem Cap liegt, darf höchstens so viel Gehalt aufnehmen, wie er abgibt (Faktor) plus Pauschale (Anteil am Mindestgehalt) */
+    gehaltFaktor: 1.25,
+    gehaltPauschale: 0.5,
+    /** Wert eines Spielers: verdoppelt sich alle so viele OVR-Punkte; unter "Ersatzniveau" ist er fast wertlos */
+    ovrProVerdopplung: 4,
+    ovrBasis: 45,
+    ersatzOvr: 47,
+    /** Potenzial zählt je nach Alter: Anteil der Lücke POT - OVR, der in den Wert einfließt */
+    potAnteilNachAlter: [[21, 0.7], [23, 0.5], [25, 0.3]] as readonly (readonly [number, number])[],
+    /** Ab diesem Alter zählt die erwartete Abnahme (Abzug pro Jahr in OVR) */
+    abbauAb: 29,
+    abbauProJahr: 0.6,
+    /** Gewichte für die Teamsituation: Contender mögen Gegenwart, Rebuild-Teams Jugend und Picks */
+    contenderRang: 10,
+    rebuildRang: 21,
+    contenderPotFaktor: 0.7,
+    rebuildPotFaktor: 1.3,
+    contenderAbbauFaktor: 0.7,
+    rebuildAbbauFaktor: 1.3,
+    contenderPickFaktor: 0.8,
+    rebuildPickFaktor: 1.3,
+    /** Vertrag: Aufschlag/Abschlag je nach Gehalt im Verhältnis zum Marktwert (Faktor auf den Wert) */
+    vertragEinfluss: 0.3,
+    vertragMin: 0.6,
+    vertragMax: 1.25,
+    /** Mehrere Spieler gleichzeitig aufnehmen: der beste zählt voll, die weiteren immer weniger (Kaderplätze sind begrenzt) */
+    paketGewichte: [1, 0.9, 0.75, 0.6, 0.5, 0.4] as readonly number[],
+    /** Picks: Wert der Runde-1-Picks nach Pick-Nummer (Start, Abfall pro Platz, Sockel) und der Runde-2-Picks */
+    pickStart: 55,
+    pickAbfall: 0.12,
+    pickSockel: 4,
+    pick2Wert: 1.5,
+    /** Pro Jahr in der Zukunft verliert ein Pick so viel Wert, und seine Position nähert sich der Mitte an */
+    pickZukunftAbzug: 0.08,
+    pickZukunftMitte: 0.2,
+    /** Verhältnis Eingehendes / Ausgehendes (aus Sicht der KI): ab "akzeptiert" nimmt sie an, ab "fast" gibt es einen Hinweis */
+    akzeptiertAb: 1.05,
+    fastAb: 0.85,
+    /** KI-Teams nehmen nichts auf, was sie über diesen Anteil der Steuergrenze hebt (außer sie sparen Gehalt) */
+    kiSteuerAnteil: 0.985,
+    /** KI-Angebote: Chance pro Tag vor der Deadline, Gültigkeit in Tagen, wie viele gleichzeitig offen sein dürfen */
+    angebotProTag: 0.07,
+    angebotTage: 8,
+    angeboteMax: 3,
+    /** Was die KI für ihren Wunschspieler bietet: Anteil seines Wertes (aus ihrer Sicht), von bis */
+    angebotAnteil: [0.7, 0.95] as readonly [number, number],
+    /** Ein Spieler, der gerade getradet wurde, ist so viele Tage gesperrt (in der Offseason: einmal pro Offseason) */
+    sperreTage: 14,
+    /** Trades zwischen KI-Teams: Chance pro Tag vor der Deadline */
+    kiTradeProTag: 0.06,
+    /** Wie viele Einträge die Trade-Historie behält */
+    logMax: 60,
   },
 
   /** Wahl der Auszeichnungen (Meilenstein 4b) */

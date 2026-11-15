@@ -1,3 +1,4 @@
+import { tickTrades } from './tradeai';
 import { CONFIG } from './config';
 import { simuliereSpiel, type Mannschaft } from './game';
 import { kaderVon } from './league';
@@ -131,6 +132,7 @@ export function simuliereTag(spiel: SpielDaten): SpielErgebnis[] {
   liga.ergebnisse[tag] = ergebnisse;
   liga.tag = tag + 1;
   kuerzePbp(spiel);
+  tickTrades(spiel);
   // Nach dem letzten Tag der Hauptrunde stehen Play-In und Playoffs an
   if (hauptrundeVorbei(liga)) erzeugePostseason(spiel);
   return ergebnisse;

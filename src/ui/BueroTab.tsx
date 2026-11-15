@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CONFIG } from '../engine/config';
 import { preiseFuerDich, sofortVerpflichtenGrund } from '../engine/freeagency';
 import { kaderVon } from '../engine/league';
@@ -10,12 +10,14 @@ import { fmtGeld, fmtGeldKurz, wertKlasse } from './format';
 import { kurzName } from './KaderTabelle';
 import { CapZeile } from './OffseasonPhasen';
 import { SortTable, type Spalte } from './SortTable';
+import { TradeView } from './TradeView';
 
-type Ansicht = 'finanzen' | 'freeagents';
+type Ansicht = 'finanzen' | 'freeagents' | 'trades';
 
 const ANSICHTEN: { id: Ansicht; label: string }[] = [
   { id: 'finanzen', label: 'Finanzen' },
   { id: 'freeagents', label: 'Free Agents' },
+  { id: 'trades', label: 'Trades' },
 ];
 
 interface Props {
@@ -23,10 +25,22 @@ interface Props {
   onSpieler: (id: number) => void;
 }
 
-/** Büro: Gehaltsobergrenze und Verträge, Free Agents. (Trades kommen in Meilenstein 6.) */
-export function BueroTab({ spiel, onSpieler }: Props) {
+interface BueroProps extends Props {
+  onAendern: (neu: SpielDaten) => Promise<void>;
+  /** Spieler, mit dem ein Trade gestartet werden soll (von der Spielerkarte) */
+  tradeWunsch: number | null;
+  onTradeWunschErledigt: () => void;
+}
+
+/** Büro: Gehaltsobergrenze und Verträge, Free Agents, Trades. */
+export function BueroTab({ spiel, onSpieler, onAendern, tradeWunsch, onTradeWunschErledigt }: BueroProps) {
   const status = offseasonStatus(spiel);
-  const [ansicht, setAnsicht] = useState<Ansicht>(status === 'freeagency' ? 'freeagents' : 'finanzen');
+  const [ansicht, setAnsicht] = useState<Ansicht>(
+    tradeWunsch !== null || spiel.tradeAngebote.length > 0 ? 'trades' : status === 'freeagency' ? 'freeagents' : 'finanzen',
+  );
+  useEffect(() => {
+    if (tradeWunsch !== null) setAnsicht('trades');
+  }, [tradeWunsch]);
   return (
     <>
       <h1>Büro</h1>
@@ -39,7 +53,10 @@ export function BueroTab({ spiel, onSpieler }: Props) {
       </div>
       {ansicht === 'finanzen' && <Finanzen spiel={spiel} onSpieler={onSpieler} />}
       {ansicht === 'freeagents' && <FreeAgents spiel={spiel} onSpieler={onSpieler} />}
-      <p className="hinweis">Trades, Draft-Picks tauschen und das Coach-Profil kommen in Meilenstein 6.</p>
+      {ansicht === 'trades' && (
+        <TradeView spiel={spiel} onAendern={onAendern} onSpieler={onSpieler} wunsch={tradeWunsch} onWunschErledigt={onTradeWunschErledigt} />
+      )}
+      <p className="hinweis">Coach-Profil und Karriere kommen in Meilenstein 6b.</p>
     </>
   );
 }

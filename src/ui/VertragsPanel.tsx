@@ -11,6 +11,7 @@ import {
 } from '../engine/freeagency';
 import { entlasseSpieler, offseasonStatus } from '../engine/offseason';
 import type { Spieler, SpielDaten } from '../engine/types';
+import { sperrgrund, tradeFenster } from '../engine/trades';
 import { capStatus, darfEntlassen, entlassKosten } from '../engine/vertraege';
 import { fuehreAus } from './aktion';
 import { fmtGeld } from './format';
@@ -20,6 +21,8 @@ interface Props {
   spielerId: number;
   onAendern: (neu: SpielDaten) => Promise<void>;
   onSchliessen: () => void;
+  /** Trade mit diesem Spieler beginnen (wechselt ins Büro) */
+  onTrade: (spielerId: number) => void;
 }
 
 const jahreText = (j: number) => `${j} ${j === 1 ? 'Jahr' : 'Jahre'}`;
@@ -29,12 +32,39 @@ const jahreText = (j: number) => `${j} ${j === 1 ? 'Jahr' : 'Jahre'}`;
  * eigener Spieler: Verlängern / Ziehen lassen (Re-Signing) oder Entlassen;
  * Free Agent: Gebot abgeben (Free Agency) oder direkt verpflichten (Saison, Kader-Phase).
  */
-export function VertragsPanel({ spiel, spielerId, onAendern, onSchliessen }: Props) {
+export function VertragsPanel({ spiel, spielerId, onAendern, onSchliessen, onTrade }: Props) {
   const s = spiel.liga.spieler[spielerId];
   if (!s || s.ruhestand !== undefined) return null;
-  if (s.teamId === spiel.userTeamId) return <EigenerSpieler spiel={spiel} s={s} onAendern={onAendern} onSchliessen={onSchliessen} />;
+  if (s.teamId === spiel.userTeamId) {
+    return (
+      <>
+        <EigenerSpieler spiel={spiel} s={s} onAendern={onAendern} onSchliessen={onSchliessen} />
+        <TradeKnopf spiel={spiel} s={s} onTrade={onTrade} />
+      </>
+    );
+  }
   if (s.teamId === null && !spiel.liga.draftKlasse.includes(s.id)) return <FreierSpieler spiel={spiel} s={s} onAendern={onAendern} onSchliessen={onSchliessen} />;
+  if (s.teamId !== null) return <TradeKnopf spiel={spiel} s={s} onTrade={onTrade} />;
   return null;
+}
+
+/** Trade beginnen: beim eigenen Spieler als "Du gibst", bei einem fremden Spieler als "Du bekommst". */
+function TradeKnopf({ spiel, s, onTrade }: { spiel: SpielDaten; s: Spieler; onTrade: (id: number) => void }) {
+  const fenster = tradeFenster(spiel);
+  const grund = fenster.ok ? sperrgrund(spiel, s) : fenster.grund;
+  const eigen = s.teamId === spiel.userTeamId;
+  return (
+    <section className="karte vertrag-panel">
+      <h2>Trade</h2>
+      {grund ? (
+        <p className="hinweis">{grund}</p>
+      ) : (
+        <button className="knopf zweit" onClick={() => onTrade(s.id)}>
+          {eigen ? 'Diesen Spieler anbieten' : 'Trade für diesen Spieler starten'}
+        </button>
+      )}
+    </section>
+  );
 }
 
 function EigenerSpieler({ spiel, s, onAendern, onSchliessen }: { spiel: SpielDaten; s: Spieler; onAendern: Props['onAendern']; onSchliessen: () => void }) {

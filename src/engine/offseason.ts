@@ -257,6 +257,7 @@ export function starteNeueSaison(spiel: SpielDaten): void {
   delete liga.postseason;
   delete liga.offseason;
   spiel.saison = neueSaison;
+  spiel.tradeAngebote = [];
 
   // Die Rotation passt nicht mehr zum Kader: zurück auf Automatik.
   const hatteManuell = !spiel.coaching.rotation.auto;

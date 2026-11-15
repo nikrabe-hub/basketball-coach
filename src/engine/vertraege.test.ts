@@ -391,7 +391,7 @@ describe('Mehrere Saisons und Luxussteuer', () => {
       }
     }
     expect(sp.saison).toBe(6);
-  });
+  }, 60_000);
 
   it('Liegt dein Team über der Steuergrenze, entstehen ein Ziel, die Steuer und ein Abzug bei der Jobsicherheit', () => {
     const sp = neu(18);

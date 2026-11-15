@@ -11,7 +11,8 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 - **Meilenstein 4b (Play-In, Playoffs, Awards, Ziele): fertig und auf dem Handy abgenommen.**
 - **Meilenstein 5a (Entwicklung, Karriereende, Lotterie, Draft mit Scouting, Saisonwechsel): fertig und auf dem Handy abgenommen.**
 - **Meilenstein 5b (Verträge, Re-Signing, Free Agency, Gehaltsobergrenze/Luxussteuer): fertig und auf dem Handy abgenommen.** Spielstand-Format 7.
-- Nächster Schritt: Meilenstein 6 (Trades, KI-Bewertung, Besitzer-Ziele/Jobsicherheit/Entlassung, Jobangebote, Coach-Fähigkeiten). Vorher kurzer Plan und OK abwarten.
+- **Meilenstein 6a (Trades): Code fertig, in der Cloud getestet** (167 Unit-Tests, Browser-Test, 20-Saisons-Lauf, `npm run trades`). Wartet auf den Handy-Test (Checkliste unten). Spielstand-Format jetzt 8.
+- Nächster Schritt: **Meilenstein 6b (Coach-Karriere)**: Entlassung, Jobmarkt, Coach-Vertrag, Fähigkeiten, Karriere-Seite; KI-Trainer einfach (Name, Ruf, Bilanz). Vorher kurzer Plan und OK abwarten.
 - Offene Frage: Das GitHub-Repo ist noch öffentlich, obwohl privat gewünscht war (GitHub -> Settings -> Danger Zone -> Change visibility).
 
 ## Entscheidungen
@@ -96,6 +97,43 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 - **Spielstand-Format 7** (Migration 6 -> 7: `restgehalt` je Team, `offseason.resign`, `offseason.fa`).
 - `npm run seasons` gibt jetzt je Saison Finanzzeilen aus und prüft Gehaltsgrenzen und Gehaltsliste <= 1,5 x Cap.
 
+## Meilenstein 6a: Trades (Entscheidungen)
+
+- **Ort:** Büro -> Trades. Außerdem "Diesen Spieler anbieten" (eigener Spieler) und "Trade für diesen Spieler starten" (fremder Spieler) auf der Spielerkarte. Der Ablauf: Partner wählen, Posten antippen (Spieler und Draft-Picks, Picks stehen eingeklappt unter "Draft-Picks"), "Anbieten", Antwort lesen, bei "Akzeptiert" "Trade abschließen".
+- **Wann:** In der Hauptrunde bis zur Trade Deadline (nach ca. 60 % der Saison), danach gesperrt bis nach den Finals. In der Offseason offen, außer während des Drafts. Der Start-Tab-Knopf "Bis Deadline" gibt es schon seit 4a.
+- **Was handelbar ist:** Spieler mit laufendem Vertrag (vor dem Re-Signing zählt ein 1-Jahres-Vertrag schon als ablaufend und ist gesperrt) und alle noch nicht gezogenen Draft-Picks (4 Jahre voraus). Restgehälter bleiben beim abgebenden Team. Ein gerade getradeter Spieler ist 14 Tage gesperrt (in der Offseason: einmal pro Offseason), damit man nicht endlos weiterreichen kann.
+- **Regeln:** Gehaltsregel: Wer nach dem Trade über dem Cap liegt, darf höchstens 125 % des abgegebenen Gehalts plus eine kleine Pauschale (0,5 x Mindestgehalt) aufnehmen. Kader nach dem Trade höchstens 15 und in der Saison mindestens 13 (Offseason: 5), außer der Trade verbessert die Lage. Die Regel-Gründe stehen schon vor dem Anbieten als rote Liste unter dem Trade.
+- **KI-Bewertung (tradeai.ts, alle Zahlen in `CONFIG.trades`):** Wert eines Spielers = 2 hoch ((OVR - 45) / 4) minus Ersatzniveau, also sehr steil (ein 70er ist mehr als vier 60er). Potenzial zählt bei jungen Spielern mit (Anteil 0,7 / 0,5 / 0,3 bis Alter 21 / 23 / 25), ab 29 zählt ein erwarteter Abbau. Vertrag: unterbezahlt wertvoller, überbezahlt weniger (Faktor 0,6 bis 1,25, je mehr Restjahre desto stärker). Teamsituation (Rang der Teamstärke): Titelkandidat (Rang 1-10) mag Gegenwart, Umbau (Rang 21-30) mag Jugend, Potenzial und Picks, Abbau zählt dort mehr. Das Paket, das die KI bekommt, wird mit sinkenden Gewichten (1 / 0,9 / 0,75 / 0,6 / 0,5 / 0,4) gerechnet, damit viele schwache Spieler keinen Star ersetzen. Picks: Wert nach erwarteter Pick-Nummer aus der Teamstärke des Ursprungsteams, für spätere Jahre näher an der Mitte und etwas abgezinst.
+- **Antworten:** "Akzeptiert" (Verhältnis ab 1,05), "Fast" (ab 0,85, mit Hinweis auf einen konkreten Posten aus deinem Kader oder deinen Picks, der reichen würde, und der Trade mit diesem Posten wäre gültig), "Zu wenig", "Abgelehnt" (KI würde in die Luxussteuer rutschen und nimmt dann kein zusätzliches Gehalt auf) oder "Geht so nicht" (Regelverstoß).
+- **KI-Angebote:** Vor der Deadline mit 7 % pro Tag (höchstens 3 offen). Die KI wünscht sich einen deiner besten Spieler und bietet 70-95 % seines Wertes aus ihrer Sicht (ohne ihre zwei besten Spieler), nur wenn alle Regeln stimmen. Das Angebot hält die Simulation an (wichtige Meldung, Knopf "Zu den Trades"), gilt 8 Tage und verschwindet, wenn es ungültig wird oder die Deadline vorbei ist.
+- **KI-KI-Trades:** Vor der Deadline mit 6 % pro Tag. Ein Titelkandidat holt einen Spieler, den er höher bewertet als das Umbau-Team, und gibt einen Spieler (Eins-zu-eins, damit die Kader gleich groß bleiben) plus bei Bedarf Picks. Beide Seiten müssen mit Verhältnis >= 1,05 zustimmen. In `scripts/trades.ts` ca. 3-5 Trades pro Saison.
+- **Rotation:** Gibst du einen Spieler aus deiner eigenen Rotation ab, wird sie auf Automatik zurückgesetzt.
+- **Trade-Historie:** Die letzten 60 Trades der Liga (Büro -> Trades, unten).
+- **Nicht gebaut:** Trade-Forderung eines unzufriedenen Stars (der Stopp bei Unzufriedenheit gibt es schon seit 4a, ein eigener Mechanismus "fordert Trade" ist nicht dabei). Gegenvorschläge der KI (Entscheidung: Hinweis statt Vorschlag).
+- **Spielstand-Format 8** (Migration 7 -> 8: `tradeAngebote`, `transaktionen`; Spieler bekommt `getradet`).
+- Neues Skript: `npm run trades [-- Saisons Länge Seed]` (6 Saisons à 82 Spiele): nimmt jedes zweite Angebot an und prüft Kader 13-15, Zuordnungen und Picks.
+
+## Geprüft (Meilenstein 6a, Cloud)
+
+- 167 Unit-Tests grün (u. a. Trade-Fenster, Sperren, Gehaltsregel, Kadergrenzen, "viele schwache Spieler ersetzen keinen Star", "Fast"-Hinweis macht den Trade wirklich akzeptabel, Ausführung, Rotation, Angebote, KI-Trades über mehrere Ligen, Migration 7 -> 8).
+- `npm run seasons` (20 Saisons, ca. 29 s): alle Prüfungen bestanden. 66 von 1540 Star-Saisons mit Teamwechsel, Titel breit verteilt, 1 Team-Saison über der Luxussteuer-Grenze (von 600).
+- `npm run trades`: keine Fehler, ca. 2 Angebote pro Saison.
+- Browser-Test (Handy-Format): Trades-Ansicht, Partnerwahl, Regelhinweise, "Anbieten" bis "Akzeptiert" und "Trade abschließen", Historie, Trade-Knopf auf der Spielerkarte (eigener und fremder Spieler), Sperre nach der Deadline, KI-Angebot (Stopp-Karte, "Zu den Trades", Annehmen). Keine Konsolenfehler.
+
+## Checkliste Handy-Test (Meilenstein 6a)
+
+1. Neue APK über die alte installieren. Ein alter Spielstand (Format 7, auch mitten in der Offseason) muss sich laden lassen.
+2. Büro -> Trades. Steht oben, wie viele Tage bis zur Trade Deadline sind?
+3. Partner wählen (in der Auswahl stehen Rang und Situation: Titelkandidat/Mittelfeld/Umbau). Spieler antippen: Haken erscheint. Der "i"-Knopf öffnet die Spielerkarte. Draft-Picks sind unter "Draft-Picks" eingeklappt.
+4. Rote Regelhinweise: Versuche absichtlich einen Trade, der gegen die Gehaltsregel oder die Kadergröße verstößt. Sind die Texte verständlich?
+5. "Anbieten": Teste "Zu wenig" (Star verlangen, Ersatzspieler bieten), "Fast" (Hinweis lesen und befolgen) und "Akzeptiert" -> "Trade abschließen". Danach Team-Tab: Spieler da? Rotation noch plausibel? Büro -> Trades unten: Trade in der Historie?
+6. Spielerkarte: "Diesen Spieler anbieten" (eigener) und "Trade für diesen Spieler starten" (fremder, z. B. über Liga -> Tabelle -> Team -> Spieler).
+7. Ein gerade getradeter Spieler zeigt "wurde gerade erst getradet".
+8. Weiter simulieren: Kommt irgendwann ein KI-Angebot (Simulation stoppt, Knopf "Zu den Trades")? Annehmen oder Ablehnen.
+9. "Bis Deadline" simulieren: Danach zeigt Büro -> Trades, dass die Deadline vorbei ist, und Angebote sind weg.
+10. Nach den Finals (Offseason): Trades sind wieder möglich, außer während des Drafts. Spieler mit auslaufendem Vertrag sind gesperrt.
+11. Fühlt sich die KI fair an? Zu leicht auszunutzen (gute Spieler für Schrott) oder zu stur?
+
 ## Geprüft (Meilenstein 5b, Cloud)
 
 - 147 Unit-Tests grün (u. a. Cap-Regeln, Restgehalt, Forderungen, Re-Signing, Gebote, Free-Agency-Tage, Luxussteuer, Migration 6 -> 7).
@@ -160,6 +198,7 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 ## Noch NICHT geprüft
 
 - Mehrere Saisons am Stück auf dem Handy (Balance der Gehälter/Free Agency über Zeit).
+- M6a auf dem echten Handy (Checkliste oben), v. a. wie fair die Trade-KI wirkt und ob die Trade-Liste auf dem kleinen Bildschirm bequem zu bedienen ist.
 
 - Verhalten auf dem echten Handy: Geschwindigkeit der Simulation, Web Worker in der APK, Wischen der breiten Tabellen, Zurück-Taste während der Simulation.
 - Spielstände aus Meilenstein 2 auf dem Handy: werden beim Laden auf Format 3 gehoben (nur per Unit-Test geprüft).

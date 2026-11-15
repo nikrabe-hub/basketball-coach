@@ -114,7 +114,6 @@ export function PlayerCard({ spieler: s, liga, aktion }: Props) {
             <span>{wertWort(s.persoenlichkeit[p.key])}</span>
           </div>
         ))}
-        <p className="hinweis">Trades kommen in Meilenstein 6.</p>
       </div>
     </div>
   );

@@ -199,6 +199,21 @@ describe('SaveStore', () => {
     expect(d.liga.offseason?.resign).toEqual([]);
     expect(d.liga.offseason?.fa).toBeNull();
   });
+  it('hebt einen Spielstand aus Meilenstein 5b (Format 7) auf Format 8: Trade-Angebote und Trade-Historie', async () => {
+    const sp = structuredClone(spiel('Sieben'));
+    sichereDraftDaten(sp);
+    simuliereZiel(sp, 'woche');
+    const m7 = structuredClone(sp) as unknown as Record<string, unknown>;
+    delete m7.tradeAngebote;
+    delete m7.transaktionen;
+    await db.saves.put({ slot: 1, version: 7, erstelltAm: 1, geaendertAm: 2, daten: m7 } as unknown as SaveRecord);
+
+    const geladen = await store.laden(1);
+    expect(geladen?.version).toBe(CONFIG.saveVersion);
+    expect(geladen!.daten.tradeAngebote).toEqual([]);
+    expect(geladen!.daten.transaktionen).toEqual([]);
+    expect(geladen!.daten.liga.tag).toBe(sp.liga.tag);
+  });
 });
 
 describe('Migrationen', () => {

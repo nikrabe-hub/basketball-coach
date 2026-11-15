@@ -86,6 +86,8 @@ export interface Spieler {
   draft?: { saison: number; runde: 1 | 2; pick: number };
   /** Saisonwerte früherer Saisons (ab Meilenstein 5), älteste zuerst */
   verlauf?: VerlaufZeile[];
+  /** Letzter Trade (ab Meilenstein 6a): Saison und Kalendertag (-1 = in der Offseason); verhindert sofortiges Weiterreichen */
+  getradet?: { saison: number; tag: number };
 }
 
 /**
@@ -557,7 +559,7 @@ export interface Coaching {
   rotation: Rotation;
 }
 
-export type NachrichtTyp = 'verletzung' | 'rueckkehr' | 'moral' | 'info' | 'playoffs';
+export type NachrichtTyp = 'verletzung' | 'rueckkehr' | 'moral' | 'info' | 'playoffs' | 'trade';
 
 export interface Nachricht {
   id: number;
@@ -570,6 +572,50 @@ export interface Nachricht {
   /** Wichtige Nachrichten halten die Simulation an */
   wichtig: boolean;
   gelesen: boolean;
+}
+
+// ---------- Trades (ab Meilenstein 6a) ----------
+
+/** Ein handelbarer Posten: ein Spieler oder ein Draft-Pick (Saison, Runde und ursprüngliches Team bestimmen den Pick eindeutig). */
+export type TradeAsset =
+  | { typ: 'spieler'; id: number }
+  | { typ: 'pick'; saison: number; runde: 1 | 2; ursprung: number };
+
+/** Ein Trade-Vorschlag des Spielers an ein KI-Team. */
+export interface TradeVorschlag {
+  partner: number;
+  /** Was der Spieler abgibt (aus dem eigenen Team) */
+  gibst: TradeAsset[];
+  /** Was der Spieler vom Partner bekommt */
+  bekommst: TradeAsset[];
+}
+
+/** Ein Angebot eines KI-Teams an den Spieler. */
+export interface TradeAngebot {
+  id: number;
+  /** Das anbietende KI-Team */
+  von: number;
+  /** Was der Spieler abgeben soll */
+  gibst: TradeAsset[];
+  /** Was der Spieler bekommen würde */
+  bekommst: TradeAsset[];
+  saison: number;
+  tag: number;
+  /** Kalendertag, an dem das Angebot verfällt */
+  bisTag: number;
+}
+
+/** Eintrag der Trade-Historie (Texte, damit spätere Änderungen an Spielern sie nicht verändern). */
+export interface Transaktion {
+  saison: number;
+  tag: number;
+  team1: number;
+  team2: number;
+  /** Was team1 abgegeben hat, und was team2 abgegeben hat */
+  gibt1: string[];
+  gibt2: string[];
+  /** Beteiligt ist das Team des Spielers */
+  eigen: boolean;
 }
 
 // ---------- Spielstand ----------
@@ -595,6 +641,10 @@ export interface SpielDaten {
   historie: SaisonRueckblick[];
   /** Scouting-Punkte für die Draft-Kandidaten (ab Meilenstein 5) */
   scouting: Scouting;
+  /** Offene Trade-Angebote von KI-Teams (ab Meilenstein 6a) */
+  tradeAngebote: TradeAngebot[];
+  /** Letzte Trades der Liga, neueste zuletzt (ab Meilenstein 6a) */
+  transaktionen: Transaktion[];
 }
 
 export interface Einstellungen {
@@ -621,6 +671,8 @@ export function neuesSpiel(
     karriere: { ruf: 50, jobsicherheit: 60, ziele: [] },
     historie: [],
     scouting: { punkte: CONFIG.offseason.scouting.punkteProSaison, stufen: {} },
+    tradeAngebote: [],
+    transaktionen: [],
   };
 }
 

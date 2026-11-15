@@ -640,3 +640,46 @@ h3.klein-titel.zwischen { margin-top: 14px; }
 .buero-liste { margin-top: 8px; }
 .restgehalt-zeile { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rand); font-size: 0.88rem; }
 .restgehalt-zeile:last-child { border-bottom: 0; }
+
+/* ---------- Meilenstein 6a: Trades ---------- */
+.trade-partner { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--text-leise); }
+.trade-partner select {
+  width: 100%; padding: 12px; font-size: 1rem; border-radius: 10px;
+  background: var(--bg-karte-hell); color: var(--text); border: 1px solid var(--rand);
+}
+.trade-liste { display: flex; flex-direction: column; gap: 6px; }
+.trade-zeile-wrap { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: stretch; }
+.trade-zeile {
+  display: grid; grid-template-columns: 22px 1fr auto auto; gap: 4px 10px; align-items: center; text-align: left;
+  padding: 10px; min-height: 48px; border-radius: 10px; font: inherit; color: var(--text);
+  background: var(--bg-karte-hell); border: 1px solid var(--rand); cursor: pointer;
+}
+.trade-zeile .pos-klein { grid-column: 2 / -1; }
+.trade-zeile.an { border-color: var(--akzent); box-shadow: inset 0 0 0 1px var(--akzent); }
+.trade-zeile:disabled { opacity: 0.45; cursor: default; }
+.trade-haken {
+  width: 20px; height: 20px; border-radius: 6px; border: 1px solid var(--rand);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; color: var(--akzent);
+}
+.trade-name small { display: block; color: var(--text-leise); font-size: 0.75rem; }
+.trade-info {
+  width: 40px; border-radius: 10px; border: 1px solid var(--rand); background: var(--bg-karte);
+  color: var(--text-leise); font: inherit; font-weight: 700; cursor: pointer;
+}
+.trade-grund { grid-column: 1 / -1; color: var(--text-leise); font-size: 0.75rem; margin: -2px 0 2px 4px; }
+.trade-regeln { margin: 10px 0 0; padding-left: 18px; color: var(--schlecht); font-size: 0.88rem; }
+.trade-antwort { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--rand); background: var(--bg-karte-hell); }
+.trade-antwort p { margin: 6px 0; }
+.trade-antwort.akzeptiert { border-color: #8fe3a8; }
+.trade-antwort.fast { border-color: #e8c35a; }
+.trade-antwort.zuWenig, .trade-antwort.abgelehnt, .trade-antwort.ungueltig { border-color: var(--schlecht); }
+.trade-antwort .knopf { width: 100%; margin-top: 6px; }
+.trade-angebot { padding: 12px 0; border-top: 1px solid var(--rand); }
+.trade-angebot:first-of-type { border-top: 0; }
+.trade-angebot p { margin: 6px 0; }
+.trade-picks { margin-top: 4px; }
+.trade-picks summary { cursor: pointer; padding: 10px 4px; color: var(--text-leise); font-size: 0.9rem; }
+.trade-picks[open] summary { margin-bottom: 6px; }
+.trade-picks .trade-zeile-wrap { margin-bottom: 6px; }
+.trade-zusammen { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg-karte-hell); font-size: 0.88rem; }
+.trade-zusammen p { margin: 4px 0; }

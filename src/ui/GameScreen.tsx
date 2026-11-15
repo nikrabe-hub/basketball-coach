@@ -50,6 +50,8 @@ interface Props {
   onSpieler: (spielerId: number) => void;
   onBox: (tag: number, index: number) => void;
   onSerie: (serieId: number) => void;
+  tradeWunsch: number | null;
+  onTradeWunschErledigt: () => void;
 }
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
@@ -60,7 +62,7 @@ const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'menue', label: 'Menü', icon: '☰' },
 ];
 
-export function GameScreen({ slot, spiel, tab, onTab, onAendern, onZuDenSlots, onTeam, onSpieler, onBox, onSerie }: Props) {
+export function GameScreen({ slot, spiel, tab, onTab, onAendern, onZuDenSlots, onTeam, onSpieler, onBox, onSerie, tradeWunsch, onTradeWunschErledigt }: Props) {
   const eigenesTeam = spiel.liga.teams[spiel.userTeamId] as Team;
   const [sim, setSim] = useState<{ titel: string; fertig: number; gesamt: number } | null>(null);
   const [simFehler, setSimFehler] = useState<string | null>(null);
@@ -132,7 +134,9 @@ export function GameScreen({ slot, spiel, tab, onTab, onAendern, onZuDenSlots, o
           />
         )}
         {tab === 'liga' && <LigaTab spiel={spiel} onAendern={onAendern} onTeam={onTeam} onSpieler={onSpieler} onBox={onBox} onSerie={onSerie} />}
-        {tab === 'buero' && <BueroTab spiel={spiel} onSpieler={onSpieler} />}
+        {tab === 'buero' && (
+          <BueroTab spiel={spiel} onSpieler={onSpieler} onAendern={onAendern} tradeWunsch={tradeWunsch} onTradeWunschErledigt={onTradeWunschErledigt} />
+        )}
         {tab === 'menue' && (
           <MenueTab slot={slot} spiel={spiel} onAendern={onAendern} onZuDenSlots={onZuDenSlots} />
         )}
@@ -264,9 +268,15 @@ function StartTab({
             Die Simulation wurde angehalten. Danach kannst du einfach weiter simulieren.
           </p>
           <div className="knopfreihe">
-            <button className="knopf" onClick={() => { onStoppSchliessen(); onTab('team'); }}>
-              Zum Team
-            </button>
+            {stopp.typ === 'trade' ? (
+              <button className="knopf" onClick={() => { onStoppSchliessen(); onTab('buero'); }}>
+                Zu den Trades
+              </button>
+            ) : (
+              <button className="knopf" onClick={() => { onStoppSchliessen(); onTab('team'); }}>
+                Zum Team
+              </button>
+            )}
             <button className="knopf zweit" onClick={onStoppSchliessen}>
               Schließen
             </button>
@@ -464,7 +474,7 @@ function TeamTab({
 
 // ---------- Posteingang ----------
 
-const NACHRICHT_ICON: Record<Nachricht['typ'], string> = { verletzung: '🩹', rueckkehr: '✅', moral: '😠', info: 'ℹ️', playoffs: '🏆' };
+const NACHRICHT_ICON: Record<Nachricht['typ'], string> = { verletzung: '🩹', rueckkehr: '✅', moral: '😠', info: 'ℹ️', playoffs: '🏆', trade: '🔁' };
 
 function Posteingang({
   spiel,

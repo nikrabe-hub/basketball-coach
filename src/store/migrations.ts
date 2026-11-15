@@ -133,6 +133,16 @@ export const MIGRATIONEN: Record<number, Migration> = {
     }
     return { ...record, version: 7, daten };
   },
+
+  /**
+   * Format 7 -> 8 (Meilenstein 6a): Trades. Es gibt noch keine Angebote und keine Trade-Historie.
+   */
+  7: (record) => {
+    const daten = structuredClone(record.daten) as SpielDaten;
+    daten.tradeAngebote = daten.tradeAngebote ?? [];
+    daten.transaktionen = daten.transaktionen ?? [];
+    return { ...record, version: 8, daten };
+  },
 };
 
 /** Hebt einen Spielstand Schritt für Schritt auf die aktuelle Version. */

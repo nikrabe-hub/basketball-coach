@@ -14,7 +14,8 @@
     "balance": "tsx scripts/balance.ts",
     "taktik": "tsx scripts/taktik.ts",
     "playoffs": "tsx scripts/playoffs.ts",
-    "seasons": "tsx scripts/seasons.ts"
+    "seasons": "tsx scripts/seasons.ts",
+    "trades": "tsx scripts/trades.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
