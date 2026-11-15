@@ -176,6 +176,7 @@ function FreeAgents({ spiel, onSpieler }: Props) {
         </p>
         {status === 'freeagency' && <p>Die Free Agency läuft: Gebote werden mit jedem Tag geprüft.</p>}
         {grund && <p className="hinweis">{grund}</p>}
+        {zeilen.length === 0 && <p className="hinweis">Gerade gibt es keine Free Agents. Nach der Saison werden auslaufende Verträge frei.</p>}
       </section>
       <SortTable spalten={spalten} zeilen={zeilen} zeilenKey={(z) => z.s.id} onZeile={(z) => onSpieler(z.s.id)} start={{ key: 'ovr', absteigend: true }} />
     </>

@@ -11,7 +11,7 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 - **Meilenstein 4b (Play-In, Playoffs, Awards, Ziele): fertig und auf dem Handy abgenommen.**
 - **Meilenstein 5a (Entwicklung, Karriereende, Lotterie, Draft mit Scouting, Saisonwechsel): fertig und auf dem Handy abgenommen.**
 - **Meilenstein 5b (Verträge, Re-Signing, Free Agency, Gehaltsobergrenze/Luxussteuer): fertig und auf dem Handy abgenommen.** Spielstand-Format 7.
-- **Meilenstein 6a (Trades): Code fertig, in der Cloud getestet** (167 Unit-Tests, Browser-Test, 20-Saisons-Lauf, `npm run trades`). Wartet auf den Handy-Test (Checkliste unten). Spielstand-Format jetzt 8.
+- **Meilenstein 6a (Trades): Code fertig, in der Cloud getestet** (168 Unit-Tests, Browser-Test, 20-Saisons-Lauf, `npm run trades`). Erster Handy-Test hat zwei Lücken gezeigt (kein Spieler anbietbar, keine Free Agents); Korrektur ist drin (siehe "Korrektur nach dem ersten Handy-Test"). Wartet auf den zweiten Handy-Test. Spielstand-Format jetzt 9.
 - Nächster Schritt: **Meilenstein 6b (Coach-Karriere)**: Entlassung, Jobmarkt, Coach-Vertrag, Fähigkeiten, Karriere-Seite; KI-Trainer einfach (Name, Ruf, Bilanz). Vorher kurzer Plan und OK abwarten.
 - Offene Frage: Das GitHub-Repo ist noch öffentlich, obwohl privat gewünscht war (GitHub -> Settings -> Danger Zone -> Change visibility).
 
@@ -110,8 +110,18 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 - **Rotation:** Gibst du einen Spieler aus deiner eigenen Rotation ab, wird sie auf Automatik zurückgesetzt.
 - **Trade-Historie:** Die letzten 60 Trades der Liga (Büro -> Trades, unten).
 - **Nicht gebaut:** Trade-Forderung eines unzufriedenen Stars (der Stopp bei Unzufriedenheit gibt es schon seit 4a, ein eigener Mechanismus "fordert Trade" ist nicht dabei). Gegenvorschläge der KI (Entscheidung: Hinweis statt Vorschlag).
-- **Spielstand-Format 8** (Migration 7 -> 8: `tradeAngebote`, `transaktionen`; Spieler bekommt `getradet`).
+- **Spielstand-Format 8** (jetzt 9, siehe Korrektur; Migration 7 -> 8: `tradeAngebote`, `transaktionen`; Spieler bekommt `getradet`).
 - Neues Skript: `npm run trades [-- Saisons Länge Seed]` (6 Saisons à 82 Spiele): nimmt jedes zweite Angebot an und prüft Kader 13-15, Zuordnungen und Picks.
+
+## Korrektur nach dem ersten Handy-Test (6a)
+
+- **Rückmeldung:** "Einen Spieler anbieten kann ich nicht. Free Agents gibt es auch noch nicht."
+- **Ursache 1, keine Free Agents:** In Saison 1 gab es keinen einzigen freien Spieler, weil Verträge erst nach der Saison auslaufen. Jetzt startet jede neue Liga mit einem **Start-Pool von 24 Free Agents** (Talent 36-54, Mindestgehalt, `CONFIG.generator.startPool`). Bestehende Spielstände bekommen ihn automatisch (Migration 8 -> 9, deterministisch aus dem Liga-Seed).
+- **Ursache 2, Einzel-Angebot ging nicht:** Die meisten Teams liegen zum Start über dem Cap (Gehälter ca. 160 Mio. $ bei 140 Mio. Cap). Wer über dem Cap ist, darf nur ca. 125 % des abgegebenen Gehalts aufnehmen, also muss ein Trade Gehälter ausgleichen. Das ist gewollt (Soft Cap), war aber nicht zu erkennen, weil der Knopf "Anbieten" grau war.
+- **Änderungen:** "Anbieten" ist immer anklickbar, sobald ein Partner gewählt ist und mindestens ein Posten ausgewählt wurde; wenn der Trade nicht geht, steht unter "Das geht so noch nicht:" der Grund. Der Gehaltsregel-Text nennt jetzt einen Tipp mit Zahl ("Verlange vom Partner Spieler mit zusammen mindestens X Mio. $ Gehalt oder biete weniger Gehalt"). Leere Free-Agent-Liste erklärt sich selbst. Ist dein Kader voll (15), erklärt der Free-Agent-Knopf, dass erst jemand entlassen werden muss.
+- **Spielstand-Format 9.**
+- **Geprüft:** 168 Unit-Tests, `npm run seasons`, `npm run trades`, Browser-Test (Free Agents (24) in Saison 1, Verpflichten eines Mindestgehalt-Spielers, Kader-voll-Hinweis, Einzel-Angebot zeigt Gehaltsregel mit Tipp). Keine Konsolenfehler.
+- **Handy-Test:** Büro -> Free Agents zeigt "Free Agents (24)". Büro -> Trades: Partner wählen, einen eigenen Spieler antippen, "Anbieten". Es sollte entweder eine Antwort oder der rote Grund kommen. Zum Spaß: Spieler tauschen, die ungefähr gleich viel verdienen.
 
 ## Geprüft (Meilenstein 6a, Cloud)
 

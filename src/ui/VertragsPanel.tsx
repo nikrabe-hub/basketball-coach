@@ -147,7 +147,11 @@ function FreierSpieler({ spiel, s, onAendern, onSchliessen }: { spiel: SpielDate
   const preis = preisFuerDich(spiel, s);
   const cap = capStatus(spiel, spiel.userTeamId);
   const gebot = spiel.liga.offseason?.fa?.gebote.find((g) => g.spielerId === s.id);
-  const sofortGrund = imFa ? null : sofortVerpflichtenGrund(spiel);
+  const kaderVoll = (spiel.liga.teams[spiel.userTeamId]?.kader.length ?? 0) >= CONFIG.offseason.kader.max;
+  const sofortGrund = imFa
+    ? null
+    : (sofortVerpflichtenGrund(spiel) ??
+      (kaderVoll ? `Dein Kader ist voll (${CONFIG.offseason.kader.max} Spieler). Entlasse zuerst einen Spieler über seine Spielerkarte.` : null));
 
   const aufrunden = (x: number) => Math.ceil(x / 10_000) * 10_000;
   const [mio, setMio] = useState(((gebot?.gehalt ?? aufrunden(preis.eff)) / 1_000_000).toFixed(2).replace('.', ','));

@@ -214,6 +214,22 @@ describe('SaveStore', () => {
     expect(geladen!.daten.transaktionen).toEqual([]);
     expect(geladen!.daten.liga.tag).toBe(sp.liga.tag);
   });
+  it('hebt einen Spielstand aus Meilenstein 6a (Format 8) auf Format 9: Start-Pool freier Spieler wird ergänzt', async () => {
+    const sp = structuredClone(spiel('Acht'));
+    simuliereZiel(sp, 'woche');
+    const m8 = structuredClone(sp) as unknown as Record<string, unknown>;
+    const l = m8.liga as { spieler: { id: number; teamId: number | null }[] };
+    l.spieler = l.spieler.filter((x) => x.teamId !== null);
+    await db.saves.put({ slot: 1, version: 8, erstelltAm: 1, geaendertAm: 2, daten: m8 } as unknown as SaveRecord);
+
+    const geladen = await store.laden(1);
+    expect(geladen?.version).toBe(CONFIG.saveVersion);
+    const liga = geladen!.daten.liga;
+    const frei = liga.spieler.filter((x) => x.teamId === null);
+    expect(frei).toHaveLength(CONFIG.generator.startPool.anzahl);
+    liga.spieler.forEach((x, i) => expect(x.id).toBe(i));
+    expect(liga.tag).toBe(sp.liga.tag);
+  });
 });
 
 describe('Migrationen', () => {

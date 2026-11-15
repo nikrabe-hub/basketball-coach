@@ -69,7 +69,7 @@ const E = (teil: Partial<Effekt>): Effekt => ({ ...NEUTRAL, ...teil });
 
 export const CONFIG = {
   /** Version des Spielstand-Formats. Bei jeder Änderung erhöhen + Migration schreiben. */
-  saveVersion: 8,
+  saveVersion: 9,
 
   /** Anzahl Speicherplätze */
   saveSlots: 3,
@@ -111,6 +111,8 @@ export const CONFIG = {
     /** Chance, dass der beste Spieler eines Teams ein Superstar ist, und dessen Bonus */
     superstarChance: 0.2,
     superstarBonus: 7,
+    /** Freie Spieler (Free Agents), die es schon zum Saisonstart gibt: Anzahl und Talent-Bereich (eher Ersatzniveau, ein paar brauchbare) */
+    startPool: { anzahl: 24, talentMin: 36, talentMax: 54 },
     /** Alter: Normalverteilung, begrenzt */
     alterMittel: 26.5,
     alterAbweichung: 4,

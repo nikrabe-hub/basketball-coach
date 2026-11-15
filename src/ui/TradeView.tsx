@@ -209,6 +209,9 @@ export function TradeView({ spiel, onAendern, onSpieler, wunsch, onWunschErledig
         </div>
 
         {!leer && regeln && !regeln.ok && (
+          <p className="trade-regeln-titel">Das geht so noch nicht:</p>
+        )}
+        {!leer && regeln && !regeln.ok && (
           <ul className="trade-regeln">
             {regeln.gruende.map((g, i) => (
               <li key={i}>{g}</li>
@@ -216,9 +219,10 @@ export function TradeView({ spiel, onAendern, onSpieler, wunsch, onWunschErledig
           </ul>
         )}
 
-        <button className="knopf abstand" disabled={beschaeftigt || partner === null || leer || !regeln?.ok} onClick={anbieten}>
+        <button className="knopf abstand" disabled={beschaeftigt || partner === null || leer} onClick={anbieten}>
           Anbieten
         </button>
+        {partner === null && !leer && <p className="hinweis">Wähle oben zuerst ein Team als Partner.</p>}
 
         {antwort && (
           <div className={`trade-antwort ${antwort.status}`}>
@@ -226,6 +230,7 @@ export function TradeView({ spiel, onAendern, onSpieler, wunsch, onWunschErledig
             {antwort.status === 'akzeptiert' && <p>{teamName(liga.teams[partner!]!)} nimmt den Trade an.</p>}
             {antwort.status === 'zuWenig' && <p>Das ist deutlich weniger wert, als du verlangst.</p>}
             {antwort.status === 'fast' && <p>{antwort.hinweis}</p>}
+            {antwort.status === 'ungueltig' && <p>Passe den Trade an und biete erneut.</p>}
             {antwort.gruende.map((g, i) => (
               <p key={i}>{g}</p>
             ))}

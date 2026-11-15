@@ -1,7 +1,7 @@
 import { CONFIG } from './config';
 import { NamenGenerator } from './names';
 import { begrenze, erzeugeSpieler } from './player';
-import { Rng } from './rng';
+import { Rng, mischeSeed } from './rng';
 import { erzeugeSpielplan } from './schedule';
 import { leererStand } from './stats';
 import { erzeugeTeams } from './teams';
@@ -80,6 +80,7 @@ export function generiereLiga(seed: number, saisonLaenge: number): Liga {
   }
 
   const spielplan = erzeugeSpielplan(rng, teams, saisonLaenge);
+  erzeugeStartPool(rng, spieler, namen);
   return {
     seed,
     saisonLaenge,
@@ -93,6 +94,33 @@ export function generiereLiga(seed: number, saisonLaenge: number): Liga {
     draftKlasse: [],
     drafts: [],
   };
+}
+
+/**
+ * Freie Spieler zum Saisonstart (Meilenstein 6a): Ersatzniveau-Spieler und ein paar Brauchbare ohne Team,
+ * damit es auch in der ersten Saison Free Agents zu verpflichten gibt. Hängt die Spieler hinten an die Liste an.
+ */
+export function erzeugeStartPool(rng: Rng, spieler: Spieler[], namen: NamenGenerator): void {
+  const gen = CONFIG.generator;
+  const pool = gen.startPool;
+  for (let i = 0; i < pool.anzahl; i++) {
+    const s = erzeugeSpieler(rng, namen, {
+      id: spieler.length,
+      teamId: null,
+      position: rng.pick(POSITIONEN),
+      talent: rng.range(pool.talentMin, pool.talentMax),
+    });
+    spieler.push({ ...s, vertrag: { gehalt: CONFIG.finanzen.mindestGehalt, jahre: 0 } });
+  }
+}
+
+/** Für alte Spielstände ohne freie Spieler: erzeugt den Start-Pool nachträglich (mit eigenem Zufall aus dem Liga-Seed). */
+export function ergaenzeStartPool(liga: Liga): void {
+  const frei = liga.spieler.some((s) => s.teamId === null && s.ruhestand === undefined && !liga.draftKlasse.includes(s.id));
+  if (frei) return;
+  const namen = new NamenGenerator();
+  for (const s of liga.spieler) namen.registriere(s.vorname, s.nachname);
+  erzeugeStartPool(new Rng(mischeSeed(liga.seed, 0x5a47)), liga.spieler, namen);
 }
 
 // ---------- Auswertungen (nur lesen, nichts verändern) ----------

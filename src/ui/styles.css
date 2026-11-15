@@ -683,3 +683,4 @@ h3.klein-titel.zwischen { margin-top: 14px; }
 .trade-picks .trade-zeile-wrap { margin-bottom: 6px; }
 .trade-zusammen { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg-karte-hell); font-size: 0.88rem; }
 .trade-zusammen p { margin: 4px 0; }
+.trade-regeln-titel { margin: 12px 0 0; font-weight: 700; color: var(--schlecht); font-size: 0.88rem; }

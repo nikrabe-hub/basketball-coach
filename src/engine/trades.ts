@@ -134,8 +134,13 @@ export function pruefeGehaltsregel(spiel: SpielDaten, teamId: number, raus: numb
   if (nach <= w.cap) return null;
   const erlaubt = raus * T.gehaltFaktor + w.mindest * T.gehaltPauschale;
   if (rein <= erlaubt) return null;
-  const wer = teamId === spiel.userTeamId ? 'Dein Team läge' : `${teamTitel(spiel, teamId)} läge`;
-  return `${wer} nach dem Trade über dem Cap (${mio(nach)}). Dann dürfen höchstens ${mio(erlaubt)} Gehalt hereinkommen, es wären ${mio(rein)}.`;
+  const eigen = teamId === spiel.userTeamId;
+  const wer = eigen ? 'Dein Team läge' : `${teamTitel(spiel, teamId)} läge`;
+  const noetig = Math.max(0, (rein - w.mindest * T.gehaltPauschale) / T.gehaltFaktor);
+  const tipp = eigen
+    ? `Gib Spieler mit zusammen mindestens ${mio(noetig)} Gehalt ab oder verlange weniger Gehalt.`
+    : `Verlange vom Partner Spieler mit zusammen mindestens ${mio(noetig)} Gehalt oder biete weniger Gehalt.`;
+  return `${wer} nach dem Trade über dem Cap (${mio(nach)}). Dann dürfen höchstens ${mio(erlaubt)} Gehalt hereinkommen, es wären ${mio(rein)}. ${tipp}`;
 }
 
 /** Kadergröße: nach dem Trade höchstens 15 und mindestens (in der Saison 13, sonst 5), es sei denn, der Trade verbessert die Lage. */

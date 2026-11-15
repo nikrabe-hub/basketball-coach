@@ -1,7 +1,7 @@
 import { CONFIG } from '../engine/config';
 import { sichereDraftDaten } from '../engine/draft';
 import { sichereSaisonZiele } from '../engine/karriere';
-import { generiereLiga } from '../engine/league';
+import { ergaenzeStartPool, generiereLiga } from '../engine/league';
 import { erzeugePostseason } from '../engine/postseason';
 import { hauptrundeVorbei } from '../engine/season';
 import { leererStand } from '../engine/stats';
@@ -142,6 +142,16 @@ export const MIGRATIONEN: Record<number, Migration> = {
     daten.tradeAngebote = daten.tradeAngebote ?? [];
     daten.transaktionen = daten.transaktionen ?? [];
     return { ...record, version: 8, daten };
+  },
+
+  /**
+   * Format 8 -> 9: Spielstände ohne freie Spieler bekommen den Start-Pool nachträglich,
+   * damit es auch in der laufenden ersten Saison Free Agents gibt.
+   */
+  8: (record) => {
+    const daten = structuredClone(record.daten) as SpielDaten;
+    ergaenzeStartPool(daten.liga);
+    return { ...record, version: 9, daten };
   },
 };
 

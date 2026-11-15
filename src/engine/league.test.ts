@@ -31,7 +31,11 @@ describe('generiereLiga', () => {
       for (const id of t.kader) expect(liga.spieler[id]?.teamId).toBe(t.id);
     }
     const summe = liga.teams.reduce((s, t) => s + t.kader.length, 0);
-    expect(liga.spieler).toHaveLength(summe);
+    // Dazu kommen die freien Spieler vom Start (ohne Team, hinten in der Liste)
+    expect(liga.spieler).toHaveLength(summe + CONFIG.generator.startPool.anzahl);
+    const frei = liga.spieler.filter((s) => s.teamId === null);
+    expect(frei).toHaveLength(CONFIG.generator.startPool.anzahl);
+    expect(frei.every((s) => !liga.teams.some((t) => t.kader.includes(s.id)))).toBe(true);
   });
 
   it('Kader sind nach OVR absteigend sortiert', () => {
@@ -76,7 +80,7 @@ describe('generiereLiga', () => {
 
   it('Verträge: Gehälter zwischen Minimum und Maximum, Laufzeit 1–5, Teamgehälter plausibel', () => {
     const { mindestGehalt, maximalGehalt, salaryCap } = CONFIG.finanzen;
-    for (const s of liga.spieler) {
+    for (const s of liga.spieler.filter((x) => x.teamId !== null)) {
       expect(s.vertrag.gehalt).toBeGreaterThanOrEqual(mindestGehalt);
       expect(s.vertrag.gehalt).toBeLessThanOrEqual(maximalGehalt);
       expect(s.vertrag.jahre).toBeGreaterThanOrEqual(1);
