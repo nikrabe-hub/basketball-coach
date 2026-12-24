@@ -252,6 +252,8 @@ function StartTab({
   const b = liga.stand.teams[eigenesTeam.id]!;
   const gespielt = spiele(b);
   const vorbei = hauptrundeVorbei(liga);
+  // Kalendertage bis zum Ende der Hauptrunde: Das eigene Team kann schon fertig sein, während andere noch spielen
+  const restTage = liga.spielplan.length - liga.tag;
   const deadline = deadlineTag(liga);
   const deadlineOffen = zielMoeglich(spiel, 'deadline');
   const letzte = eigeneErgebnisse(spiel).slice(-5).reverse();
@@ -307,7 +309,7 @@ function StartTab({
         </>
       ) : (
       <section className="karte">
-        <h2>Nächstes Spiel</h2>
+        <h2>{naechstes ? 'Nächstes Spiel' : 'Deine Hauptrunde ist gespielt'}</h2>
         {naechstes && gegner ? (
           <>
             <div className="gegner">
@@ -350,7 +352,15 @@ function StartTab({
             )}
           </>
         ) : (
-          <p className="hinweis">Kein Spiel mehr angesetzt.</p>
+          <>
+            <p>
+              Dein Team hat alle {alleSpiele.length} Spiele der Hauptrunde gespielt. Die anderen Teams haben noch{' '}
+              {restTage === 1 ? 'einen Spieltag' : `${restTage} Spieltage`}, danach stehen Play-In und Playoffs an.
+            </p>
+            <button className="knopf" disabled={laeuft} onClick={() => onSimuliere('saisonende')}>
+              Hauptrunde zu Ende simulieren
+            </button>
+          </>
         )}
         {fehler && <p className="fehler">{fehler}</p>}
         <button className="knopf zweit abstand" onClick={() => onTab('liga')}>

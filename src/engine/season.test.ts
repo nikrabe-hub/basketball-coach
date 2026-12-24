@@ -7,6 +7,8 @@ import {
   naechsterEigenerSpieltag,
   simuliereBis as simuliereBisMitStopp,
   simuliereTag,
+  simuliereZiel,
+  zielMoeglich,
   zielTag,
 } from './season';
 import { siegQuote, sortiereTabelle, spiele } from './stats';
@@ -118,6 +120,20 @@ describe('Simulationsziele', () => {
     expect(eigeneErgebnisse(sp)).toHaveLength(1);
     const zweiter = naechsterEigenerSpieltag(sp)!;
     expect(zweiter).toBeGreaterThan(erster);
+  });
+
+  it('Spiel für Spiel: nach dem letzten eigenen Spiel geht es bis zum Ende der Hauptrunde weiter', () => {
+    // Team, dessen letztes Spiel vor dem letzten Spieltag liegt (betrifft gut die Hälfte aller Teams)
+    const { spielplan, teams } = generiereLiga(35, 29);
+    const amLetztenTag = new Set(spielplan[spielplan.length - 1]!.flatMap((s) => [s.heim, s.gast]));
+    const team = teams.find((t) => !amLetztenTag.has(t.id))!;
+    const sp = neu(35, 29, team.id);
+    while (naechsterEigenerSpieltag(sp) !== null) simuliereBis(sp, zielTag(sp, 'naechstesSpiel')!);
+    expect(eigeneErgebnisse(sp)).toHaveLength(29);
+    expect(hauptrundeVorbei(sp.liga)).toBe(false);
+    expect(zielMoeglich(sp, 'saisonende')).toBe(true);
+    while (!hauptrundeVorbei(sp.liga)) simuliereZiel(sp, 'saisonende');
+    expect(sp.liga.postseason?.phase).toBe('playin');
   });
 
   it('Woche = 7 Tage, Deadline nach ca. 60 % der Saison, Saisonende = alle Tage', () => {

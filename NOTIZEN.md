@@ -11,7 +11,7 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 - **Meilenstein 4b (Play-In, Playoffs, Awards, Ziele): fertig und auf dem Handy abgenommen.**
 - **Meilenstein 5a (Entwicklung, Karriereende, Lotterie, Draft mit Scouting, Saisonwechsel): fertig und auf dem Handy abgenommen.**
 - **Meilenstein 5b (Verträge, Re-Signing, Free Agency, Gehaltsobergrenze/Luxussteuer): fertig und auf dem Handy abgenommen.** Spielstand-Format 7.
-- **Meilenstein 6a (Trades): Code fertig, in der Cloud getestet** (168 Unit-Tests, Browser-Test, 20-Saisons-Lauf, `npm run trades`). Erster Handy-Test hat zwei Lücken gezeigt (kein Spieler anbietbar, keine Free Agents); Korrektur ist drin (siehe "Korrektur nach dem ersten Handy-Test"). Wartet auf den zweiten Handy-Test. Spielstand-Format jetzt 9.
+- **Meilenstein 6a (Trades): Code fertig, in der Cloud getestet** (168 Unit-Tests, Browser-Test, 20-Saisons-Lauf, `npm run trades`). Erster Handy-Test hat zwei Lücken gezeigt (kein Spieler anbietbar, keine Free Agents); Korrektur ist drin (siehe "Korrektur nach dem ersten Handy-Test"). Der zweite Handy-Test hat eine Sackgasse am Ende der Hauptrunde gezeigt (siehe "Korrektur: Sackgasse am Ende der Hauptrunde"); behoben, wartet auf den Handy-Test. Spielstand-Format jetzt 9.
 - Nächster Schritt: **Meilenstein 6b (Coach-Karriere)**: Entlassung, Jobmarkt, Coach-Vertrag, Fähigkeiten, Karriere-Seite; KI-Trainer einfach (Name, Ruf, Bilanz). Vorher kurzer Plan und OK abwarten.
 - Offene Frage: Das GitHub-Repo ist noch öffentlich, obwohl privat gewünscht war (GitHub -> Settings -> Danger Zone -> Change visibility).
 
@@ -122,6 +122,13 @@ Entscheidungen, offene Punkte und bekannte Bugs. Bei neuen Sitzungen zuerst lese
 - **Spielstand-Format 9.**
 - **Geprüft:** 168 Unit-Tests, `npm run seasons`, `npm run trades`, Browser-Test (Free Agents (24) in Saison 1, Verpflichten eines Mindestgehalt-Spielers, Kader-voll-Hinweis, Einzel-Angebot zeigt Gehaltsregel mit Tipp). Keine Konsolenfehler.
 - **Handy-Test:** Büro -> Free Agents zeigt "Free Agents (24)". Büro -> Trades: Partner wählen, einen eigenen Spieler antippen, "Anbieten". Es sollte entweder eine Antwort oder der rote Grund kommen. Zum Spaß: Spieler tauschen, die ungefähr gleich viel verdienen.
+
+## Korrektur: Sackgasse am Ende der Hauptrunde
+
+- **Rückmeldung:** Nach dem letzten eigenen Spiel zeigte der Start-Tab nur "Kein Spiel mehr angesetzt." und keinen Knopf zum Weiterspielen.
+- **Ursache:** Der Spielplan endet nicht für alle Teams am selben Tag. Gut die Hälfte der Teams ist 1-2 Tage vor dem letzten Spieltag fertig. Wer mit "Nächstes Spiel" (oder "Eine Woche") bis dahin simuliert hat, stand vor dem Ende der Hauptrunde ohne Knopf da. Mit "Bis Saisonende" trat der Fehler nicht auf, deshalb fiel er nicht früher auf. Er steckte schon seit Meilenstein 3 in der App.
+- **Änderung:** Der Start-Tab zeigt dann "Deine Hauptrunde ist gespielt" mit dem Knopf "Hauptrunde zu Ende simulieren". Danach geht es normal mit Play-In, Playoffs und Offseason weiter, auch wenn das eigene Team nicht qualifiziert ist. Spielstand-Format unverändert; ein hängender Spielstand läuft nach dem Update weiter.
+- **Geprüft:** 169 Unit-Tests (neuer Test: Spiel für Spiel bis zum Ende der Hauptrunde), Browser-Test vom letzten eigenen Spiel über Playoffs, Draft, Re-Signing und Free Agency bis Saison 2.
 
 ## Geprüft (Meilenstein 6a, Cloud)
 
